@@ -44,6 +44,37 @@ with sync_playwright() as p:
         Path("screens").mkdir(exist_ok=True)
         page.screenshot(path=f"screens/home{width}.png")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_default_timeout(6500)
+        page.locator("#settings").click()
+        page.locator("#lang").select_option("mr-IN")
+        page.locator("#command").fill("मार्गदर्शन")
+        page.locator("#typed button").click()
+        expect(page.locator("#stepTitle")).to_contain_text("आधी")
+        page.locator("#forward").click()
+        page.locator("#experiment").press("ArrowRight")
+        expect(page.locator("#liveAnswer")).to_contain_text("55")
+        page.locator("#forward").click()
+        page.locator("#forward").click()
+        page.locator("#end").click()
+        page.locator('nav a[href="#reader"]').click()
+        page.locator("#privateTranslate").click()
+        expect(page.locator("#translated")).to_contain_text("उत्पादन")
+        page.locator("#settings").click()
+        page.locator("#lang").select_option("hi-IN")
+        page.locator("#command").fill("मुख्य पृष्ठ")
+        page.locator("#typed button").click()
+        expect(page.locator("#prompt")).to_contain_text("उत्पादन")
+        page.locator("#settings").click()
+        page.locator("#lang").select_option("en-IN")
+        page.locator("#done").click()
+        page.evaluate("""() => {
+         window.SpeechRecognition = class {
+           start(){ this.onresult({results:[[{transcript:'Start walkthrough'}]]});this.onend() }
+         }
+        }""")
+        page.keyboard.press("Alt+m")
+        expect(page.locator("#walk")).to_be_visible()
+        page.locator("#end").click()
         page.locator("#demo").click()
         result = page.locator("#result")
         expect(result).to_contain_text("50%")
@@ -81,6 +112,14 @@ with sync_playwright() as p:
             page.locator("#student").click()
         student = event.value.path().read_text(encoding="utf8")
         assert "100%" not in student and "<table>" in student
+        handout=browser.new_page()
+        handout.set_content(student)
+        expect(handout.locator("#player")).to_be_visible()
+        handout.locator("#slider").press("ArrowRight")
+        expect(handout.locator("#current")).to_contain_text("80 units")
+        handout.locator("#endAudio").click()
+        assert "Reference answer" not in student
+        handout.close()
         for i, title in [
             (1, "Possible answer disclosure"),
             (2, "Source mismatch"),

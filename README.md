@@ -4,9 +4,17 @@
 
 A teacher-facing prototype for ForgeHacks • AI for Social Good. A chart says production rose from 40 to 80. The description only says production rose. EqualLens shows that 40 → 60 fits the same words. One gives 100% growth, the other 50%. Then it builds a neutral alternative and rechecks it.
 
-## Version 2 workspace
+## Try the listening walkthrough
 
-Overview opens the two-answer example. Use Question audit to upload and check one chart, Batch review for CSV sets of 1–100 questions, Student preview for speech, keyboard table exploration and pitch playback, Saved audits for opt-in local history, and Model report for classifier evidence. The pages use hash navigation and share one FastAPI origin.
+Choose **Start walkthrough**. Listen to the chart description, move the final value with the arrow keys, then compare with a version containing both values. Open the example to inspect the source. An interactive slider is available for simple supported increases. A passing check lets you save a standalone student HTML file with a semantic table, speech and a tone for each data point. Its script reads only exported question data. No account or installation is needed to open it. If scripting is disabled the table remains visible.
+
+**Language & voice** lets you choose English, Hindi or Marathi for the four-step guide and commands. Press Alt+M or Voice command for one utterance. Try “Start walkthrough”, “Next”, “Back”, “Read question”, “Listen to chart”, “Play chart”, “Read table”, “Run audit” or “Read results”. Type commands in the settings dialog if speech recognition is unavailable. Escape stops speech. Microphone access requires permission and a supported browser on localhost or HTTPS. Browser speech may use external services. Device voices and language availability vary.
+
+**Listen to chart** offers a local translation of the original question and description using Chrome's Translator API where available. Initial language downloads may be required. The production sample has built-in Hindi and Marathi versions. A Google Translate button opens a separate tab only after confirmation. That sends source text to Google and may expose it in history. Use public examples only. Verify translations before use. The chart labels, exported documents, auditing model and teacher interface remain English. No paid credentials required.
+
+## Workspace
+
+Overview opens the two-answer example. Use Question audit to upload and check one chart, Batch review for CSV sets of 1–100 questions, Listen to chart for speech, keyboard table exploration and pitch playback, Saved work for opt-in local history, and Model report for classifier evidence. The pages use hash navigation and share one FastAPI origin.
 
 The [model card](MODEL.md) covers the 107,984 training prompts, TabMWP attribution, noncommercial model terms and evaluation limits. [Recording plan](DEMO.md).
 
@@ -29,7 +37,7 @@ docker run --rm -p 127.0.0.1:8765:8765 equallens
 
 ## Try it
 
-1. Click **Explore the example**. Compare the two production charts. Download the practice PNG and upload it with **Read chart or table image** to try OCR. Confirm the rows, run the audit, apply the proposed description, recheck and download the student HTML. Keep the report private because it includes answers.
+1. Click **Try example** under Missing numbers. Compare the two production charts. Download the practice PNG and upload it with **Read chart or table image** to try OCR. Confirm the rows, run the audit, apply the proposed description, recheck and download the student HTML. Keep the report private because it includes answers.
 2. Try the rainfall example to flag a disclosed conclusion. The temperature example demonstrates a mismatched value.
 3. Start a new audit. Enter a question and units. Upload a PNG, JPEG or WebP with two-column data or clearly printed annotations above labels. Inspect the transcription, edit the rows and confirm. Manual entry also works.
 4. Choose the intended operation. Use exactly two ordered values for signed percent change or absolute difference. Sum, average and highest/lowest category use every row. For a decrease, signed change is negative. Verify ties and rounding with an instructor.

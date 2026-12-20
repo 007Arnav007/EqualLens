@@ -8,7 +8,7 @@ The model predicts a calculation from an English question. It never infers a dis
 - 2,984 external question records extracted from the first 100,000 lines of [TabMWP training JSON](https://github.com/lupantech/PromptPG/blob/main/data/tabmwp/problems_train.json). Weak supervision maps keyword cues to a calculation or the review class. No instructor labels were available for these operations. Weight 3 for each external record, 1 for generated prompts.
 - Binary vocabulary features, linear one-vs-rest SGD logistic classifier, scikit-learn 1.5.2. Plain JSON coefficients are embedded in web/model.js. Both the Python service and local fallback can run the weights. Explicit cues and ambiguity rules guard the suggestion on the server. Margins are score differences, not calibrated confidence.
 - Classes: maximum category, minimum category, signed percent change, absolute difference, mean, sum, review. Unknown operations, unsupported phrasing and multiple objectives should be checked manually.
-- RapidOCR is a separate pretrained model. No OCR fine-tuning took place. The description checks and alternative dataset search are algorithmic. The data do not train answerability or accessibility judgements.
+- RapidOCR is a separate pretrained model. No OCR fine-tuning took place. The description checks combine rules with a separate wording model. The alternative dataset search is algorithmic. The data do not train answerability or accessibility judgements.
 
 ## Evidence
 
@@ -33,3 +33,11 @@ Running train.py without a file creates synthetic-only weights. Back up web/mode
 TabMWP by Pan Lu and collaborators, [PromptPG, ICLR 2023](https://github.com/lupantech/PromptPG), *Dynamic Prompt Learning via Policy Gradient for Semi-structured Mathematical Reasoning*. [Dataset terms: CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Modifications consist of extracting question wording, assigning heuristic labels and fitting classifier parameters. The shipped model weights are shared under the same noncommercial share-alike terms. No raw TabMWP corpus is distributed here. For commercial work, retrain with appropriately cleared data.
 
 Further reading: [W3C complex images](https://www.w3.org/WAI/tutorials/images/complex/), [MIT Olli](https://vis.csail.mit.edu/pubs/olli/), [NC State assessment guidance](https://teaching-resources.delta.ncsu.edu/ai-as-an-accessiblity-assistant/), [scikit-learn evaluation pitfalls](https://scikit-learn.org/stable/common_pitfalls.html).
+
+## Experimental description screening
+
+Run python disclosure.py to reproduce the development evaluation. This second model is fitted locally once per server process at first use. It uses a linear support vector classifier over word and character TF-IDF plus hand-authored semantic cue features. The fixed set contains 168 English descriptions, two variants per wording family, with 12 families in each of six calculation categories and a neutral class. Training data are authored examples, not user content or real student data.
+
+Four-fold grouped cross-validation keeps the two close variants together. Initial macro F1 was 0.510. After adding cue features, the same development split reached 0.905. Of 137 non-neutral predictions above a 0.35 decision score, 132 matched the authored class. This threshold is not a probability. Vocabulary and features were designed using these examples. No external evaluation of this model has been done. These results do not measure end-to-end leakage detection.
+
+After source mismatch and explicit rule checks, a matching predicted conclusion can route a description to teacher review. It cannot issue a pass. The original question classifier is separate. Offline browser checks do not use the description SVM.

@@ -87,3 +87,10 @@ def test_descriptions(desc, expected):
 def test_multiple_objectives():
     r = audit(Item(**{**base, "question": "Find the highest and lowest values"}))
     assert r["status"] == "review"
+
+def test_semantic_clue_requires_review():
+    item = Item(**{**base,"question":"Which year was highest?","description":"2024 leads the group."})
+    result = audit(item)
+    assert result['status']=="review" and "wording model" in result["issues"][0]
+    item.description="2023: 40 units; 2024: 80 units."
+    assert audit(item)['status']=="pass"

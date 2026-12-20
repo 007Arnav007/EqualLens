@@ -1,6 +1,7 @@
 """Conservative audit of one nonnegative, labelled data series."""
 
 import re
+from disclosure import flag
 from fractions import Fraction
 from typing import Literal
 from pydantic import BaseModel, Field, model_validator
@@ -138,6 +139,14 @@ def audit(item):
         return finish(
             "leak",
             "The description may disclose a conclusion. Check whether the student still has to do the calculation.",
+        )
+    if rest.strip(" ,;.\\n\\t") and flag(rest, op, names):
+        result["issues"].append(
+            "A wording model flagged a possible clue. Check this phrase against the intended skill."
+        )
+        return finish(
+            "review",
+            "The description may give away the result. Compare it with the neutral version below.",
         )
     if not result["missing"]:
         if rest.strip(" ,;.\n\t") or len(with_units) < len(v):

@@ -1,9 +1,9 @@
 const pages={
  home:['Overview','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
- audit:['Question audit','M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5 M8 12l3 3 5-6'],
+ audit:['Check question','M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5 M8 12l3 3 5-6'],
  batch:['Batch review','M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4'],
- reader:['Student preview','M3 10v4 M7 6v12 M12 3v18 M17 6v12 M21 10v4'],
- library:['Saved audits','M5 3h14v18l-7-5-7 5z'],
+ reader:['Listen to chart','M3 10v4 M7 6v12 M12 3v18 M17 6v12 M21 10v4'],
+ library:['Saved work','M5 3h14v18l-7-5-7 5z'],
  model:['Model report','M4 3v17h17 M9 15v-5 M14 15V5 M19 15V8']
 };
 const icon=k=>'<svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+pages[k][1]+'"/></svg>';
@@ -37,21 +37,15 @@ function library(){
  };
 }
 function home(){
- page.innerHTML=heading('Accessibility workspace','Check chart questions before sharing them with students.')+
- '<div class="hero"><canvas aria-hidden="true" id="wave" width="1250" height="600"></canvas><div><h2>One description.<br>Two different answers.</h2><p>Hear what a student hears. Discover how a missing value can change the answer from 100% to 50%.</p><button id="demo">Explore the example　→</button></div></div>'+
- '<h2 class="sectionTitle">Choose a task</h2><div class="cards">'+[['audit','Check a question','Review chart values and repair the description.'],['batch','Review a question set','Flag issues across up to 100 questions at once.'],['reader','Listen to a chart','Explore values with a keyboard, speech and sound.']].map(([k,title,desc])=>'<button class="tile" data-task="'+k+'"><div class="icon">'+icon(k)+'</div>'+title+'<span>'+desc+'</span></button>').join('')+
- '</div><h2 class="sectionTitle">Practice questions</h2><section>'+['Percentage change','Highest category','Average','Total'].map((type,i)=>'<div class="entry"><b>'+esc(samples[i][0])+'</b><small>'+type+'</small><button data-sample="'+i+'">Try example ↗</button></div>').join('')+'</section>';
- const canvas=$('wave'),c=canvas.getContext('2d');
- for(let j=0;j<52;j++){
- c.beginPath();
- for(let x=0;x<=1250;x+=4){
- const t=x/1250;
- const y=310+Math.sin(t*7.5+j*.028)*Math.sin(t*3.3)*195+Math.sin(t*12-j*.073)*90+j*1.2;
- c.lineTo(x,y)
- }
- const g=c.createLinearGradient(0,0,1250,0);g.addColorStop(0,'#807aff00');g.addColorStop(.35,'#b6a6ff9e');g.addColorStop(.64,j<24?'#ffc9e6cc':'#9fe9ffee');g.addColorStop(1,'#a888ff66');c.strokeStyle=g;c.lineWidth=2;c.stroke()
- }
- $('demo').onclick=()=>{load(0);location.hash='audit'};
+ page.innerHTML=heading("Can every student solve the question?","Check a chart description for missing numbers or clues that reveal the answer.")+
+ '<div class="hero"><div><h2>Try it by ear</h2><p id="prompt"></p><div class="actions"><button id="tryAudio">Listen to the question</button><button id="tour">Start walkthrough</button></div></div><div class="sound" aria-hidden="true"></div></div>'+
+ '<h2 class="sectionTitle">What would you like to do?</h2><div class="cards">'+
+ [['audit','Check my question','Upload a chart or enter its values.'],['reader','Explore by sound','Read a table or play values as notes.'],['batch','Check a whole set','Import questions from a CSV file.']].map(([k,title,desc])=>'<button class="tile" data-task="'+k+'"><div class="icon">'+icon(k)+'</div>'+title+'<span>'+desc+'</span></button>').join('')+
+ '</div><h2 class="sectionTitle">See an example</h2><section>'+['Missing numbers','Answer revealed','Wrong value','Complete information'].map((type,i)=>'<div class="entry"><b>'+type+'</b><span>'+esc(samples[i][0])+'</span><button '+(!i?'id="demo" ':'')+'data-sample="'+i+'" aria-label="Try example '+(i+1)+'">Try example</button></div>').join('')+'</section>';
+ page.querySelector('.sound').innerHTML=Array.from({length:47},(_,i)=>'<i style="height:'+Math.round(12+Math.sin(i/46*Math.PI)*(30+105*Math.cos(i*.31)**2+33*Math.sin(i*1.83)))+'px"></i>').join('');
+ homePrompt();
+ $('tryAudio').onclick=()=>say(copy().story);
+ $('tour').onclick=()=>tour(0);
  page.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{load(+b.dataset.sample);location.hash='audit'});
  page.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{if(b.dataset.task==='audit')load(-1);location.hash=b.dataset.task});
 }
@@ -138,13 +132,14 @@ function modelPage(){
  };$('probeRun').click()
 }
 function route(){
+ if($("walk").open)$("walk").close();
  stopAudio();const k=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'home';
  document.title=pages[k][0]+' · EqualLens';$('location').textContent=pages[k][0];
  for(const a of $('nav').children){const here=a.hash==='#'+k;a.classList.toggle('selected',here);if(here)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  page.hidden=k==='audit';$('audit').hidden=k!=='audit';page.replaceChildren();
  if(k!=='audit')({home,reader,library,batch,model:modelPage})[k]();
- $('main').focus({preventScroll:true});window.scrollTo(0,0)
+ if(k==='reader')readerTools(active?.d||item(0));$('main').focus({preventScroll:true});window.scrollTo(0,0)
 }
 $('contrast').onclick=()=>{$('contrast').setAttribute('aria-pressed',document.body.classList.toggle('hc'))};
 document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus()};window.addEventListener('hashchange',route);
-request('health');load(0);route();
+setupAccess();request('health');load(0);route();

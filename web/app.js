@@ -24,21 +24,17 @@ function bars(rows,scale){
  return rows.map(r=>'<div class="bar"><div>'+esc(r.label)+'</div><span style="--size:'+Math.max(0,100*r.value/max)+'%">'+esc(r.value??'—')+'</span></div>').join('');
 }
 function dirty(){
- active=null;version++;$('report').disabled=true;
+ $('runTop').hidden=false;active=null;version++;$('report').disabled=true;
  $('visual').innerHTML=data().rows.every(r=>r.value===null)?'':'<div class="chart"><small>Source values · '+esc($('unit').value)+'</small>'+bars(data().rows)+'</div>';
- $('result').textContent='Run the audit to check the current values and description.';
+ $('result').textContent='Enter the chart values, then choose Run audit. You’ll see any missing facts and a suggested correction here.';
 }
 function load(i){
  $('sample').selectedIndex=i<0?4:i;scanId++;pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
  const [q,u,rows,d]=samples[i]||['','units',[[],[]],''];
  $('q').value=q;$('unit').value=u;$('desc').value=d;$('op').value='auto';
- $('rows').replaceChildren();rows.forEach(add);dirty();if(i>=0)run(false);
+ $('rows').replaceChildren();rows.forEach(add);dirty();$('runTop').hidden=i>=0;if(i>=0)run(false);
 }
-function speak(words){
- if(!window.speechSynthesis)return alert('Speech unavailable. Try a screen reader.');
- if(speechSynthesis.speaking){speechSynthesis.cancel();return}
- const msg=new SpeechSynthesisUtterance(words);msg.lang='en-US';speechSynthesis.speak(msg);
-}
+function speak(words){say(words,"en-IN")}
 function download(name,body){
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob([body],{type:'text/html;charset=utf-8'}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
@@ -46,7 +42,7 @@ function download(name,body){
 function exportPage(d,r,teacher){
  const table='<table><caption>Source values</caption><thead><tr><th scope="col">Category</th><th scope="col">'+esc(d.unit)+'</th></tr></thead><tbody>'+d.rows.map(p=>'<tr><th scope="row">'+esc(p.label)+'</th><td>'+p.value+'</td></tr>').join('')+'</tbody></table>';
  const details=teacher?'<h2>'+esc(r.status)+' · '+esc(r.operation)+'</h2><p>'+esc(d.description)+'</p><p>'+esc(r.message+' '+r.issues.join(' '))+'</p><p>Reference answer '+esc(r.answer??'unavailable')+'</p><pre>'+esc(JSON.stringify(r.examples,null,2))+'</pre><h2>Proposed description</h2><p>'+esc(r.repair)+'</p>':'';
- download(teacher?'teacher-report.html':'student-question.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EqualLens question</title><style>body{font:18px/1.6 system-ui;margin:5% auto;width:90%;max-width:760px;color:#16233b}th,td{padding:10px 20px;border:1px solid}table{border-collapse:collapse}</style><h1>'+esc(d.question)+'</h1>'+table+details+'</html>');
+ download(teacher?'teacher-report.html':'student-question.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EqualLens question</title><style>body{font:18px/1.6 system-ui;margin:5% auto;width:90%;max-width:760px;color:#16233b}th,td{padding:10px 20px;border:1px solid}table{border-collapse:collapse}</style><h1>'+esc(d.question)+'</h1>'+table+details+(teacher?'':studentControls())+'</html>');
 }
 const titles={pass:'Supported checks passed',missing:'Missing information',leak:'Possible answer disclosure',review:'Teacher review needed',conflict:'Source mismatch'};
 async function run(focus=true){
@@ -57,14 +53,15 @@ async function run(focus=true){
  out.textContent='Checking the question…';
  try{
  const r=await request('audit',d);if(token!==version)return;
- active={d,r};
+ active={d,r};$('runTop').hidden=true;
   const scale=Math.max(1,...r.examples.flatMap(a=>a.values));
  const compare=r.examples.length?'<h3>Same description, different answers</h3><div class="twins">'+r.examples.map((a,i)=>'<div class="chart"><small>'+(i?'Alternative':'Source')+'</small>'+bars(d.rows.map((p,k)=>({...p,value:a.values[k]})),scale)+'<strong>'+esc(a.answer)+'</strong></div>').join('')+'</div>':'';
  const objective=Array.from($('op').options).find(o=>o.value===r.operation)?.textContent||'Unrecognized';
- out.innerHTML=(r.offline?'<p class="warn">Limited browser check · Reconnect for full verification.</p>':'')+'<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' objective · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+compare+
- '<h3>Proposed description</h3><div class="repair">'+esc(r.repair)+'</div><div class="actions"><button id="hear">▷ Listen</button><button id="repair">Apply &amp; recheck</button></div>'+
- (r.status==='pass'?'<h3>Student handout</h3><p>Confirm that the table preserves the intended task before sharing.</p><button id="student">↓ Download accessible HTML</button>':'');
+ out.innerHTML=(r.offline?'<p class="warn">Limited browser check · Reconnect for full verification.</p>':'')+'<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' objective · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+(r.examples.length?'<p>Both charts match the words the student heard. Different answers are possible.</p>':'')+compare+
+ '<h3>What the student should hear</h3><div class="repair">'+esc(r.repair)+'</div><div class="actions"><button id="hear">▷ Listen</button><button id="repair">Use this text &amp; check again</button></div>'+
+ (r.status==='pass'?'<h3>Student handout</h3><p>Confirm that the table preserves the intended task before sharing.</p><button id="student">↓ Download student audio handout</button>':'');
  out.insertAdjacentHTML('beforeend','<div class="actions"><button id="save">Save audit</button><button id="preview">Student preview →</button></div><details><summary>How this was checked</summary><p>Model suggestion · '+esc(r.model)+' · '+(d.operation==='auto'?'Language checks can override or defer the suggestion.':'Your selected calculation takes priority.')+'</p><p>Teacher answer · '+esc(r.answer??'Needs review')+'</p></details>');
+ addExperiment(d,r,out);
  $('preview').onclick=()=>{location.hash='reader'};
  $('save').onclick=()=>saveAudit(d,r);
  $('hear').onclick=()=>speak(r.repair);
@@ -89,12 +86,12 @@ $('file').onchange=async()=>{
  $('scan').prepend(img);
  const confirm=document.createElement('button');confirm.textContent='I verified the source rows';
  confirm.onclick=()=>{pending=false;confirm.remove();dirty()};$('scan').append(confirm);dirty();
- }catch(e){if(id===scanId){pending=false;$('scan').textContent=e.message+' Enter rows manually.';dirty()}}
+ }catch(e){if(id===scanId){pending=false;$('scan').textContent=e.message+' Check or replace the previous rows before running.';dirty()}}
 };
 $('sample').onchange=e=>load(e.target.selectedIndex===4?-1:e.target.selectedIndex);
 $('reset').onclick=()=>{location.hash='audit';load(-1);$('q').focus()};
-$('guide').onclick=()=>document.querySelector('dialog').showModal();
-$('close').onclick=()=>document.querySelector('dialog').close();
+
+
 $('upload').onclick=()=>$('file').click();
 $('listen').onclick=()=>speak($('desc').value||'No description');
 $('runTop').onclick=$('run').onclick=()=>run();
