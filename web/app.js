@@ -98,4 +98,15 @@ $('listen').onclick=()=>speak($('desc').value||'No description');
 $('run').onclick=()=>run();
 $('add').onclick=()=>{add();dirty()};
 for(const id of ['q','desc','op','unit','rows'])$(id).addEventListener('input',dirty);
+// An original labelled fixture for trying neural OCR without an exam upload.
+$('chartfile').onclick=()=>{
+ const c=document.createElement('canvas'); c.width=720;c.height=330;
+ const pen=c.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,720,330);
+ pen.font='42px Arial';pen.textAlign='center';
+ for(const [x,y,value,label] of [[165,160,'40','2023'],[485,70,'80','2024']]){
+   pen.fillStyle='#5443b0';pen.fillRect(x-60,y,120,250-y);
+   pen.fillStyle='black';pen.fillText(value,x,y-14);pen.fillText(label,x,305);
+ }
+ const a=document.createElement('a');a.download='production-practice.png';a.href=c.toDataURL();a.click();
+};
 load(0);

@@ -22,6 +22,13 @@ with sync_playwright() as p:
         result=page.locator("#result")
         expect(result).to_contain_text("50%")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        if width==1366:
+            with page.expect_download() as file:
+                page.locator("#chartfile").click()
+            page.locator("#file").set_input_files({"name":"chart.png","mimeType":"image/png","buffer":file.value.path().read_bytes()})
+            page.locator("#scan button").click(timeout=60000)
+            assert [el.input_value() for el in page.locator('#rows input').all()]==['2023','40','2024','80']
+            page.locator("#run").click()
         page.locator("#repair").click()
         expect(result).to_contain_text("Supported checks passed")
         with page.expect_download() as event:

@@ -23,7 +23,7 @@ docker run --rm -p 127.0.0.1:8765:8765 equallens
 
 ## Try it
 
-1. Compare the two production charts. Apply the proposed description, recheck and download the student HTML. Keep the report private because it includes answers.
+1. Compare the two production charts. Download the practice PNG and upload it with **Read chart or table image** to try OCR. Confirm the rows, run the audit, apply the proposed description, recheck and download the student HTML. Keep the report private because it includes answers.
 2. Try the rainfall example to flag a disclosed conclusion. The temperature example demonstrates a mismatched value.
 3. Start a new audit. Enter a question and units. Upload a PNG, JPEG or WebP with two-column data or clearly printed annotations above labels. Inspect the transcription, edit the rows and confirm. Manual entry also works.
 4. Choose the intended operation. Use exactly two ordered values for signed percent change or absolute difference. Sum, average and highest/lowest category use every row. For a decrease, signed change is negative. Verify ties and rounding with an instructor.
