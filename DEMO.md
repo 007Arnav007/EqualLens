@@ -1,16 +1,15 @@
-# Same question, same opportunity
+# EqualLens · ForgeHacks AI for Social Good
 
-**Track** AI for Social Good
+Pitch: Can two correct answers fit exactly what a student hears? EqualLens helps teachers find incomplete chart descriptions, catch disclosed answers and build accessible practice questions.
 
-**Short pitch** EqualLens helps teachers catch chart descriptions that leave blind students without enough evidence or accidentally disclose the solution. It demonstrates ambiguity using two valid datasets, then exports a neutral, screen-reader-friendly question for teacher review.
+## Recording plan (2 minutes 45 seconds)
 
-## Recording plan (2 min 40 s)
+- 0:00–0:20 — From Overview click Explore the example. Play the original description. Ask whether the listener can calculate percentage growth.
+- 0:20–0:45 — Show 40 → 80 and 40 → 60. Both grew. The answers differ. Explain that the alternative is a mathematically constructed example.
+- 0:45–1:10 — Apply and recheck. Open Student preview and play the chart. Move the slider with the keyboard. Download the student HTML and show that only the question and table are shared.
+- 1:10–1:35 — Upload the practice PNG, verify the printed labels against RapidOCR suggestions and run the audit. Show Batch review and inspect rainfall disclosure.
+- 1:35–2:05 — Open Model report. Show a prediction. Explain synthetic prompts, the small real-question check and the difference between the neural OCR model, operation classifier and arithmetic engine.
+- 2:05–2:30 — Save an audit and reopen it. Explain why teachers review the intended skill. Some graph-reading questions need a different accommodation.
+- 2:30–2:45 — Close on the two possible answers and the repaired description.
 
-- 0–20 s: Read the production question and play only the description. Ask viewers to calculate the increase.
-- 20–55 s: Reveal 40 → 80 and 40 → 60. Both increase. Explain why hearing the same description could lead to different results.
-- 55–80 s: Apply the structured repair. Listen and open the downloaded student table using the keyboard.
-- 80–105 s: Switch to rainfall, then temperature. Explain disclosure versus transcription errors.
-- 105–135 s: Show a labelled practice chart, verify local neural OCR and edit any errors. Explain why human confirmation matters.
-- 135–160 s: Show the benchmark and limitations. State the figures are synthetic regression results. Invite teacher and screen-reader user feedback.
-
-Record a public video under three minutes. Check links in a signed-out browser. Include the repository, screenshots and a clear explanation of AI assistance in the Devpost entry. Do not present a simulated example as user testing.
+Record with captions and practice data. Ask an educator and a screen-reader user for feedback before claiming impact. Include a public video under three minutes, repository, track and disclosure of AI coding help in Devpost.

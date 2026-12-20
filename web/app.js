@@ -6,7 +6,7 @@ const samples=[
  ['Calculate the average temperature.','degrees',[['Mon',18],['Tue',21],['Wed',24]],'Mon: 18 degrees; Tue: 12 degrees; Wed: 24 degrees.'],
  ['Find the total number of books read.','books',[['Asha',8],['Noor',12],['Leo',5]],'Asha: 8 books; Noor: 12 books; Leo: 5 books.']
 ];
-let version=0, scanId=0, pending=false;
+let active=null,version=0, scanId=0, pending=false;
 function add([name='',value=''] = []){
  if($('rows').children.length>=12)return;
  const row=document.createElement('div');row.className='row';
@@ -24,12 +24,12 @@ function bars(rows,scale){
  return rows.map(r=>'<div class="bar"><div>'+esc(r.label)+'</div><span style="--size:'+Math.max(0,100*r.value/max)+'%">'+esc(r.value??'—')+'</span></div>').join('');
 }
 function dirty(){
- version++;$('report').disabled=true;
- $('visual').innerHTML='<div class="chart"><small>Source values · '+esc($('unit').value)+'</small>'+bars(data().rows)+'</div>';
+ active=null;version++;$('report').disabled=true;
+ $('visual').innerHTML=data().rows.every(r=>r.value===null)?'':'<div class="chart"><small>Source values · '+esc($('unit').value)+'</small>'+bars(data().rows)+'</div>';
  $('result').textContent='Run the audit to check the current values and description.';
 }
 function load(i){
- scanId++;pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
+ $('sample').selectedIndex=i<0?4:i;scanId++;pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
  const [q,u,rows,d]=samples[i]||['','units',[[],[]],''];
  $('q').value=q;$('unit').value=u;$('desc').value=d;$('op').value='auto';
  $('rows').replaceChildren();rows.forEach(add);dirty();if(i>=0)run(false);
@@ -52,50 +52,52 @@ const titles={pass:'Supported checks passed',missing:'Missing information',leak:
 async function run(focus=true){
  const d=data(), token=++version, out=$('result');
  $('report').disabled=true;
- if(pending){out.textContent='Confirm or correct the image transcription first.';return}
- if(d.rows.some(p=>p.value===null)){out.textContent='Fill in all values under Edit source data.';return}
+ if(pending){out.textContent='Confirm or correct the image transcription first.';$('scan').scrollIntoView();return}
+ if(d.rows.some(p=>p.value===null)){out.textContent='Fill in all values under Edit source data.';$('editor').open=true;out.focus();return}
  out.textContent='Checking the question…';
  try{
- const response=await fetch('/api/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
- const r=await response.json();if(token!==version)return;
- if(!response.ok)throw Error(r.detail?.map?.(e=>e.loc.slice(1).join(' ')+' — '+e.msg).join(' ')||'Check your values.');
- const scale=Math.max(1,...r.examples.flatMap(a=>a.values));
+ const r=await request('audit',d);if(token!==version)return;
+ active={d,r};
+  const scale=Math.max(1,...r.examples.flatMap(a=>a.values));
  const compare=r.examples.length?'<h3>Same description, different answers</h3><div class="twins">'+r.examples.map((a,i)=>'<div class="chart"><small>'+(i?'Alternative':'Source')+'</small>'+bars(d.rows.map((p,k)=>({...p,value:a.values[k]})),scale)+'<strong>'+esc(a.answer)+'</strong></div>').join('')+'</div>':'';
  const objective=Array.from($('op').options).find(o=>o.value===r.operation)?.textContent||'Unrecognized';
- out.innerHTML='<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' objective · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+compare+
+ out.innerHTML=(r.offline?'<p class="warn">Limited browser check · Reconnect for full verification.</p>':'')+'<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' objective · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+compare+
  '<h3>Proposed description</h3><div class="repair">'+esc(r.repair)+'</div><div class="actions"><button id="hear">▷ Listen</button><button id="repair">Apply &amp; recheck</button></div>'+
  (r.status==='pass'?'<h3>Student handout</h3><p>Confirm that the table preserves the intended task before sharing.</p><button id="student">↓ Download accessible HTML</button>':'');
+ out.insertAdjacentHTML('beforeend','<div class="actions"><button id="save">Save audit</button><button id="preview">Student preview →</button></div><details><summary>How this was checked</summary><p>Model suggestion · '+esc(r.model)+' · '+(d.operation==='auto'?'Language checks can override or defer the suggestion.':'Your selected calculation takes priority.')+'</p><p>Teacher answer · '+esc(r.answer??'Needs review')+'</p></details>');
+ $('preview').onclick=()=>{location.hash='reader'};
+ $('save').onclick=()=>saveAudit(d,r);
  $('hear').onclick=()=>speak(r.repair);
  $('repair').onclick=()=>{$('desc').value=r.repair;dirty();run()};
  if($('student'))$('student').onclick=()=>exportPage(d,r,false);
  $('report').disabled=false;$('report').onclick=()=>exportPage(d,r,true);
- if(focus)out.focus();
- }catch(e){if(token===version)out.textContent=e.message}
+ if(focus){out.focus({preventScroll:true});if(innerWidth<=900)out.scrollIntoView({block:"start"})}
+ }catch(e){if(token===version){out.textContent=e.message;out.focus()}}
 }
 $('file').onchange=async()=>{
- const f=$('file').files[0];if(!f)return;
+ const f=$('file').files[0];if(!f)return;$('file').value='';
  const id=++scanId;pending=true;dirty();$('scan').textContent='Reading image on the server…';
- $('rows').replaceChildren();add();add();$('editor').open=true;
+ $('editor').open=true;
  try{
  if(f.size>5000000)throw Error('Choose an image below 5 MB.');
- const res=await fetch('/api/read',{method:'POST',body:f}),r=await res.json();
+ const r=await request('read',f,60000);
  if(id!==scanId)return;
- if(!res.ok)throw Error(r.detail);
+
  const img=document.createElement('img');img.alt='Uploaded source for visual review';img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);
  $('scan').textContent='Check the question, units and rows below. OCR text — '+r.tokens.map(t=>t.text).join(' · ');
- if(r.rows.length>=2){$('rows').replaceChildren();r.rows.forEach(add)}
+ $('rows').replaceChildren();if(r.rows.length>=2){r.rows.forEach(add)}else{add();add();$('scan').append(' No reliable pairs detected. Enter values below. ')}
  $('scan').prepend(img);
  const confirm=document.createElement('button');confirm.textContent='I verified the source rows';
  confirm.onclick=()=>{pending=false;confirm.remove();dirty()};$('scan').append(confirm);dirty();
  }catch(e){if(id===scanId){pending=false;$('scan').textContent=e.message+' Enter rows manually.';dirty()}}
 };
-$('sample').onchange=e=>load(e.target.selectedIndex);
-$('reset').onclick=()=>{$('sample').selectedIndex=-1;load(-1);$('q').focus()};
+$('sample').onchange=e=>load(e.target.selectedIndex===4?-1:e.target.selectedIndex);
+$('reset').onclick=()=>{location.hash='audit';load(-1);$('q').focus()};
 $('guide').onclick=()=>document.querySelector('dialog').showModal();
 $('close').onclick=()=>document.querySelector('dialog').close();
 $('upload').onclick=()=>$('file').click();
 $('listen').onclick=()=>speak($('desc').value||'No description');
-$('run').onclick=()=>run();
+$('runTop').onclick=$('run').onclick=()=>run();
 $('add').onclick=()=>{add();dirty()};
 for(const id of ['q','desc','op','unit','rows'])$(id).addEventListener('input',dirty);
 // An original labelled fixture for trying neural OCR without an exam upload.
@@ -109,4 +111,3 @@ $('chartfile').onclick=()=>{
  }
  const a=document.createElement('a');a.download='production-practice.png';a.href=c.toDataURL();a.click();
 };
-load(0);

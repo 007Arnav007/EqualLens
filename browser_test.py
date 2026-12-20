@@ -1,46 +1,109 @@
 """Exercise the real ASGI app in-process, or set TEST_URL for a live server."""
+
 from fastapi.testclient import TestClient
 from app import app
 from urllib.parse import urlsplit
-client=TestClient(app)
+
+client = TestClient(app)
+
+
 def serve(route):
-    req=route.request
-    response=client.request(req.method,urlsplit(req.url).path,content=req.post_data_buffer,headers={"content-type":req.headers.get("content-type","")})
-    route.fulfill(status=response.status_code,body=response.content,headers=dict(response.headers))
+    req = route.request
+    response = client.request(
+        req.method,
+        urlsplit(req.url).path,
+        content=req.post_data_buffer,
+        headers={"content-type": req.headers.get("content-type", "")},
+    )
+    route.fulfill(
+        status=response.status_code,
+        body=response.content,
+        headers=dict(response.headers),
+    )
+
+
 from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
 import os
+
 with sync_playwright() as p:
-    browser=p.chromium.launch(channel=None if Path(p.chromium.executable_path).exists() else 'chrome')
-    for width in (1366,390):
-        page=browser.new_page(viewport={"width":width,"height":900})
-        errors=[]
-        page.on("pageerror",lambda error:errors.append(str(error)))
+    browser = p.chromium.launch(
+        channel=None if Path(p.chromium.executable_path).exists() else "chrome"
+    )
+    for width in (1366, 390, 320):
+        page = browser.new_page(viewport={"width": width, "height": 900})
+        errors = []
+        page.on(
+            "pageerror",
+            lambda error: print(error.stack, flush=True) or errors.append(str(error)),
+        )
         if not os.getenv("TEST_URL"):
-            page.route("http://testserver/**",serve)
-        page.goto(os.getenv("TEST_URL","http://testserver/"))
-        result=page.locator("#result")
+            page.route("http://testserver/**", serve)
+        page.goto(os.getenv("TEST_URL", "http://testserver/"))
+        assert not errors, errors
+        Path("screens").mkdir(exist_ok=True)
+        page.screenshot(path=f"screens/home{width}.png")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("#demo").click()
+        result = page.locator("#result")
         expect(result).to_contain_text("50%")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        if width==1366:
+        if width == 1366:
             with page.expect_download() as file:
                 page.locator("#chartfile").click()
-            page.locator("#file").set_input_files({"name":"chart.png","mimeType":"image/png","buffer":file.value.path().read_bytes()})
+            page.locator("#file").set_input_files(
+                {
+                    "name": "chart.png",
+                    "mimeType": "image/png",
+                    "buffer": file.value.path().read_bytes(),
+                }
+            )
             page.locator("#scan button").click(timeout=60000)
-            assert [el.input_value() for el in page.locator('#rows input').all()]==['2023','40','2024','80']
+            assert [el.input_value() for el in page.locator("#rows input").all()] == [
+                "2023",
+                "40",
+                "2024",
+                "80",
+            ]
             page.locator("#run").click()
+        page.screenshot(path=f"screens/audit{width}.png", full_page=True)
+        page.locator("#save").click()
+        page.locator("#preview").click()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("#play").click()
+        page.locator("#stop").click()
+        page.locator('nav a[href="#library"]').click()
+        page.locator("[data-open]").first.click()
+        expect(result).to_contain_text("50%")
         page.locator("#repair").click()
         expect(result).to_contain_text("Supported checks passed")
         with page.expect_download() as event:
             page.locator("#student").click()
-        student=event.value.path().read_text(encoding='utf8')
+        student = event.value.path().read_text(encoding="utf8")
         assert "100%" not in student and "<table>" in student
-        for i,title in [(1,"Possible answer disclosure"),(2,"Source mismatch"),(3,"Supported checks passed")]:
+        for i, title in [
+            (1, "Possible answer disclosure"),
+            (2, "Source mismatch"),
+            (3, "Supported checks passed"),
+        ]:
             page.locator("#sample").select_option(index=i)
             expect(result).to_contain_text(title)
+        page.locator('nav a[href="#batch"]').click()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("#checkset").click()
+        expect(page.locator("#checks")).to_contain_text("3 of 4")
+        page.locator('nav a[href="#model"]').click()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        expect(page.locator("#prediction")).to_contain_text("max")
         page.locator("#reset").click()
         page.locator("#run").click()
         expect(result).to_contain_text("Fill in all values")
-        assert not errors,errors
-        print("Browser OK",width)
+        page.route("**/api/audit", lambda route: route.abort())
+        page.locator("#sample").select_option(index=0)
+        expect(result).to_contain_text("Limited browser")
+        expect(result).to_contain_text("50%")
+        page.locator("#repair").click()
+        expect(result).to_contain_text("Supported checks passed")
+        assert not errors, errors
+        print("Browser OK", width)
     browser.close()

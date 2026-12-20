@@ -4,6 +4,12 @@
 
 A teacher-facing prototype for ForgeHacks • AI for Social Good. A chart says production rose from 40 to 80. The description only says production rose. EqualLens shows that 40 → 60 fits the same words. One gives 100% growth, the other 50%. Then it builds a neutral alternative and rechecks it.
 
+## Version 2 workspace
+
+Overview opens the two-answer example. Use Question audit to upload and check one chart, Batch review for CSV sets of 1–100 questions, Student preview for speech, keyboard table exploration and pitch playback, Saved audits for opt-in local history, and Model report for classifier evidence. The pages use hash navigation and share one FastAPI origin.
+
+The [model card](MODEL.md) covers the 107,984 training prompts, TabMWP attribution, noncommercial model terms and evaluation limits. [Recording plan](DEMO.md).
+
 ## Run locally
 
 Python 3.11 recommended. From the repository directory on Windows, run **start.cmd** or use the following commands.
@@ -23,7 +29,7 @@ docker run --rm -p 127.0.0.1:8765:8765 equallens
 
 ## Try it
 
-1. Compare the two production charts. Download the practice PNG and upload it with **Read chart or table image** to try OCR. Confirm the rows, run the audit, apply the proposed description, recheck and download the student HTML. Keep the report private because it includes answers.
+1. Click **Explore the example**. Compare the two production charts. Download the practice PNG and upload it with **Read chart or table image** to try OCR. Confirm the rows, run the audit, apply the proposed description, recheck and download the student HTML. Keep the report private because it includes answers.
 2. Try the rainfall example to flag a disclosed conclusion. The temperature example demonstrates a mismatched value.
 3. Start a new audit. Enter a question and units. Upload a PNG, JPEG or WebP with two-column data or clearly printed annotations above labels. Inspect the transcription, edit the rows and confirm. Manual entry also works.
 4. Choose the intended operation. Use exactly two ordered values for signed percent change or absolute difference. Sum, average and highest/lowest category use every row. For a decrease, signed change is negative. Verify ties and rounding with an instructor.
@@ -35,7 +41,7 @@ docker run --rm -p 127.0.0.1:8765:8765 equallens
 flowchart LR
   A[Image] --> B[RapidOCR on CPU]
   B --> C[Teacher confirms rows]
-  D[Question] --> E[Lexical cues and TF-IDF retrieval]
+  D[Question] --> E[SGD classifier and language rules]
   C --> F[Exact rational calculation]
   E --> F
   G[Description] --> H[Pair and trend parser]
@@ -51,7 +57,15 @@ POST /api/read accepts raw image bytes up to 5 MB and 12 MP. POST /api/audit acc
 {"question":"Find the percentage change","operation":"auto","unit":"units","description":"Production increased","rows":[{"label":"2023","value":40},{"label":"2024","value":80}]}
 ~~~
 
-RapidOCR runs pretrained neural text detection and recognition locally on the server. Geometry heuristics suggest rows. The operation suggestion uses explicit cues followed by a small character n-gram similarity model. The detector uses rules for common disclosures. The search varies one unknown at a time, preserving explicit pairs and supported directional claims. A witness demonstrates ambiguity under the parsed constraints. Search failure goes to review.
+RapidOCR runs pretrained neural text detection and recognition locally on the server. Geometry heuristics suggest rows. The operation suggestion uses a trained linear classifier and explicit cues. The detector uses rules for common disclosures. The search varies one unknown at a time, preserving explicit pairs and supported directional claims. A witness demonstrates ambiguity under the parsed constraints. Search failure goes to review.
+
+POST /api/batch takes a JSON array of 1–100 audit objects. Use Download template in Batch review for a sample CSV.
+
+## If the connection drops
+
+Keep the server window open. On Windows, stop an older copy with Ctrl+C before starting the updated code. Visit /api/health and look for ready=true. If 8765 is occupied, run the same uvicorn command with --port 8766 and use that port in your browser. Hard-refresh after updates.
+
+After the UI loads, Browser mode supports limited checks of structured pairs and the sample trend, even if the service disconnects. It cannot read images. Some results differ from server mode. Restore the service and run a fresh audit before sharing student materials. Local saves are unencrypted on this browser profile. Avoid saving private material on shared devices.
 
 ## Evaluation
 
