@@ -1,0 +1,101 @@
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const samples=[
+ ['What is the percentage increase in production from 2023 to 2024?','units',[['2023',40],['2024',80]],'Production increased from 2023 to 2024.'],
+ ['Which month had the highest rainfall?','mm',[['July',120],['August',82],['September',70]],'July had the highest rainfall.'],
+ ['Calculate the average temperature.','degrees',[['Mon',18],['Tue',21],['Wed',24]],'Mon: 18 degrees; Tue: 12 degrees; Wed: 24 degrees.'],
+ ['Find the total number of books read.','books',[['Asha',8],['Noor',12],['Leo',5]],'Asha: 8 books; Noor: 12 books; Leo: 5 books.']
+];
+let version=0, scanId=0, pending=false;
+function add([name='',value=''] = []){
+ if($('rows').children.length>=12)return;
+ const row=document.createElement('div');row.className='row';
+ row.innerHTML='<input aria-label="Category" maxlength="30" placeholder="Category"><input aria-label="Value" type="number" min="0" step="any" placeholder="Value"><button aria-label="Remove row">×</button>';
+ row.children[0].value=name;row.children[1].value=value;
+ row.lastChild.onclick=()=>{if($('rows').children.length>2){row.remove();dirty()}else alert('Keep at least two rows.')};
+ $('rows').append(row);
+}
+function data(){
+ return {question:$('q').value.trim(),description:$('desc').value,unit:$('unit').value.trim(),operation:$('op').value,
+ rows:Array.from($('rows').children,r=>({label:r.children[0].value.trim(),value:r.children[1].value===''?null:Number(r.children[1].value)}))};
+}
+function bars(rows,scale){
+ const max=scale||Math.max(1,...rows.map(r=>r.value));
+ return rows.map(r=>'<div class="bar"><div>'+esc(r.label)+'</div><span style="--size:'+Math.max(0,100*r.value/max)+'%">'+esc(r.value??'—')+'</span></div>').join('');
+}
+function dirty(){
+ version++;$('report').disabled=true;
+ $('visual').innerHTML='<div class="chart"><small>Source values · '+esc($('unit').value)+'</small>'+bars(data().rows)+'</div>';
+ $('result').textContent='Run the audit to check the current values and description.';
+}
+function load(i){
+ scanId++;pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
+ const [q,u,rows,d]=samples[i]||['','units',[[],[]],''];
+ $('q').value=q;$('unit').value=u;$('desc').value=d;$('op').value='auto';
+ $('rows').replaceChildren();rows.forEach(add);dirty();if(i>=0)run(false);
+}
+function speak(words){
+ if(!window.speechSynthesis)return alert('Speech unavailable. Try a screen reader.');
+ if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+ const msg=new SpeechSynthesisUtterance(words);msg.lang='en-US';speechSynthesis.speak(msg);
+}
+function download(name,body){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([body],{type:'text/html;charset=utf-8'}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+}
+function exportPage(d,r,teacher){
+ const table='<table><caption>Source values</caption><thead><tr><th scope="col">Category</th><th scope="col">'+esc(d.unit)+'</th></tr></thead><tbody>'+d.rows.map(p=>'<tr><th scope="row">'+esc(p.label)+'</th><td>'+p.value+'</td></tr>').join('')+'</tbody></table>';
+ const details=teacher?'<h2>'+esc(r.status)+' · '+esc(r.operation)+'</h2><p>'+esc(d.description)+'</p><p>'+esc(r.message+' '+r.issues.join(' '))+'</p><p>Reference answer '+esc(r.answer??'unavailable')+'</p><pre>'+esc(JSON.stringify(r.examples,null,2))+'</pre><h2>Proposed description</h2><p>'+esc(r.repair)+'</p>':'';
+ download(teacher?'teacher-report.html':'student-question.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EqualLens question</title><style>body{font:18px/1.6 system-ui;margin:5% auto;width:90%;max-width:760px;color:#16233b}th,td{padding:10px 20px;border:1px solid}table{border-collapse:collapse}</style><h1>'+esc(d.question)+'</h1>'+table+details+'</html>');
+}
+const titles={pass:'Supported checks passed',missing:'Missing information',leak:'Possible answer disclosure',review:'Teacher review needed',conflict:'Source mismatch'};
+async function run(focus=true){
+ const d=data(), token=++version, out=$('result');
+ $('report').disabled=true;
+ if(pending){out.textContent='Confirm or correct the image transcription first.';return}
+ if(d.rows.some(p=>p.value===null)){out.textContent='Fill in all values under Edit source data.';return}
+ out.textContent='Checking the question…';
+ try{
+ const response=await fetch('/api/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+ const r=await response.json();if(token!==version)return;
+ if(!response.ok)throw Error(r.detail?.map?.(e=>e.loc.slice(1).join(' ')+' — '+e.msg).join(' ')||'Check your values.');
+ const scale=Math.max(1,...r.examples.flatMap(a=>a.values));
+ const compare=r.examples.length?'<h3>Same description, different answers</h3><div class="twins">'+r.examples.map((a,i)=>'<div class="chart"><small>'+(i?'Alternative':'Source')+'</small>'+bars(d.rows.map((p,k)=>({...p,value:a.values[k]})),scale)+'<strong>'+esc(a.answer)+'</strong></div>').join('')+'</div>':'';
+ const objective=Array.from($('op').options).find(o=>o.value===r.operation)?.textContent||'Unrecognized';
+ out.innerHTML='<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' objective · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+compare+
+ '<h3>Proposed description</h3><div class="repair">'+esc(r.repair)+'</div><div class="actions"><button id="hear">▷ Listen</button><button id="repair">Apply &amp; recheck</button></div>'+
+ (r.status==='pass'?'<h3>Student handout</h3><p>Confirm that the table preserves the intended task before sharing.</p><button id="student">↓ Download accessible HTML</button>':'');
+ $('hear').onclick=()=>speak(r.repair);
+ $('repair').onclick=()=>{$('desc').value=r.repair;dirty();run()};
+ if($('student'))$('student').onclick=()=>exportPage(d,r,false);
+ $('report').disabled=false;$('report').onclick=()=>exportPage(d,r,true);
+ if(focus)out.focus();
+ }catch(e){if(token===version)out.textContent=e.message}
+}
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return;
+ const id=++scanId;pending=true;dirty();$('scan').textContent='Reading image on the server…';
+ $('rows').replaceChildren();add();add();$('editor').open=true;
+ try{
+ if(f.size>5000000)throw Error('Choose an image below 5 MB.');
+ const res=await fetch('/api/read',{method:'POST',body:f}),r=await res.json();
+ if(id!==scanId)return;
+ if(!res.ok)throw Error(r.detail);
+ const img=document.createElement('img');img.alt='Uploaded source for visual review';img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);
+ $('scan').textContent='Check the question, units and rows below. OCR text — '+r.tokens.map(t=>t.text).join(' · ');
+ if(r.rows.length>=2){$('rows').replaceChildren();r.rows.forEach(add)}
+ $('scan').prepend(img);
+ const confirm=document.createElement('button');confirm.textContent='I verified the source rows';
+ confirm.onclick=()=>{pending=false;confirm.remove();dirty()};$('scan').append(confirm);dirty();
+ }catch(e){if(id===scanId){pending=false;$('scan').textContent=e.message+' Enter rows manually.';dirty()}}
+};
+$('sample').onchange=e=>load(e.target.selectedIndex);
+$('reset').onclick=()=>{$('sample').selectedIndex=-1;load(-1);$('q').focus()};
+$('guide').onclick=()=>document.querySelector('dialog').showModal();
+$('close').onclick=()=>document.querySelector('dialog').close();
+$('upload').onclick=()=>$('file').click();
+$('listen').onclick=()=>speak($('desc').value||'No description');
+$('run').onclick=()=>run();
+$('add').onclick=()=>{add();dirty()};
+for(const id of ['q','desc','op','unit','rows'])$(id).addEventListener('input',dirty);
+load(0);

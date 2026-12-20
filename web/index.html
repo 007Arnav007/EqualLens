@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EqualLens · Assessment accessibility</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<header><nav><strong><i aria-hidden="true"></i>EqualLens</strong><button id="guide">How it works</button><button id="reset">New audit ＋</button></nav></header>
+<main>
+<div class="top"><div><h1>Question audit</h1><p>Check whether a chart description gives students enough information to solve the problem.</p></div>
+<label>Try an example<select id="sample"><option>Production growth</option><option>Rainfall ranking</option><option>Temperature error</option><option>Reading totals</option></select></label></div>
+<div class="grid"><section>
+<h2>Source question</h2>
+<label>Question<textarea id="q" maxlength="600" rows="2"></textarea></label>
+<div class="pair"><label>Learning objective<select id="op"><option value="auto">Detect automatically</option><option value="percent">Signed % change</option><option value="difference">Absolute difference</option><option value="max">Highest category</option><option value="min">Lowest category</option><option value="mean">Arithmetic mean</option><option value="sum">Sum</option></select></label><label>Unit<input id="unit" maxlength="25"></label></div>
+<button id="upload">↑　Read chart or table image</button><input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<div id="scan" role="status"></div>
+<div id="visual"></div>
+<details id="editor"><summary>Edit source data</summary><p>Use 2–12 distinct labels with nonnegative values. For change or difference, enter two rows in question order.</p><div id="rows"></div><button id="add">＋ Add row</button></details>
+<label>Screen-reader description<textarea id="desc" maxlength="1500" rows="3" placeholder="For example, Jan: 40 units; Feb: 80 units."></textarea></label>
+<button id="listen">▷ Listen</button>
+<button class="primary" id="run">Run audit →</button>
+</section>
+<section id="output"><div class="line"><h2>Audit results</h2><button id="report" disabled>↓ Report</button></div>
+<div id="result" role="status" tabindex="-1"></div></section></div>
+<footer>EqualLens · Teacher review required <a href="/docs">API documentation ↗</a></footer>
+</main>
+<dialog><h2>How it works</h2><p>Enter a question and confirm your data. Local neural OCR can suggest pairs from a labelled chart or a two-column table. Verify every value. Unlabelled heights are not measured.</p><p>Use two rows for signed percentage change or absolute difference. All other operations use every row. Check the suggested objective against your question.</p><p>For reliable checking use “Jan: 40 units; Feb: 80 units.” Simple two-point trends such as “Sales increased” are supported. Complex prose needs review. A pass covers the recorded data and selected calculation only.</p><p>Files go to the running server for processing in memory. Use only practice material on shared servers. Speech uses your browser’s available voices.</p><button id="close">Close</button></dialog>
+</body></html>
