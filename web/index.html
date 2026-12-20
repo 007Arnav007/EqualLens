@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EqualLens · Assessment accessibility</title>
-<link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script defer src="local.js"></script><script defer src="app.js"></script><script defer src="handout.js"></script><script defer src="access.js"></script><script defer src="studio.js"></script></head>
+<link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script defer src="local.js"></script><script defer src="app.js"></script><script defer src="language.js"></script><script defer src="handout.js"></script><script defer src="access.js"></script><script defer src="studio.js"></script></head>
 <body><a href="#main" class="skip">Skip to content</a>
 <aside><a class="brand" href="#home"><i></i>EqualLens</a><nav id="nav"></nav><div class="bottom"><button id="contrast">◐　High contrast</button><button id="guide">ⓘ　Start walkthrough</button></div></aside>
 <main id="main" tabindex="-1"><header><button title="Alt + M. One command at a time. Your browser may send audio to a speech service." id="mic" aria-keyshortcuts="Alt+M">Voice command</button><button id="settings">Language &amp; voice</button><span id="location" hidden></span><span id="network" role="status">Connecting…</span><button id="reset" class="primary">＋ New audit</button></header><div id="feedback" role="status"></div>
@@ -11,6 +11,7 @@
 <div class="line"><h2>Question &amp; chart</h2><button id="runTop" class="primary">Run audit</button><button id="upload">↑ Upload image</button></div>
 <input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp">
 <div id="scan" role="status"></div>
+<label>What skill should students demonstrate?<select id="objective"><option value="compute">Calculate or compare given numbers</option><option value="extract">Read a value from a graph</option><option value="trend">Identify a trend</option><option value="infer">Draw a conclusion</option></select></label>
 <label>Exam question<textarea id="q" maxlength="600" rows="2" placeholder="Which month had the highest rainfall?"></textarea></label>
 <div class="pair"><label>Calculation<select id="op"><option value="auto">Suggest with ML</option><option value="percent">Signed % change</option><option value="difference">Absolute difference</option><option value="max">Highest category</option><option value="min">Lowest category</option><option value="mean">Arithmetic mean</option><option value="sum">Sum</option></select></label><label>Unit<input id="unit" maxlength="25"></label></div>
 <div id="visual"></div>

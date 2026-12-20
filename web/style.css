@@ -43,3 +43,5 @@ section.translate{margin-top:18px}.translate select{max-width:340px}
 @media(max-width:1150px){header{gap:8px}#network{order:3}#reset{margin-left:auto}.top{align-items:flex-start}}
 @media(max-width:760px){.hero .sound{display:none}.hero>div{width:100%}.top{display:block}.top label{margin-top:12px}.hero .actions{align-items:stretch}.hero button{flex:1}.entry span{width:100%}#network{order:4;margin-left:0}#reset{margin-left:0}header button{padding:9px 10px}#location{display:none}}
 @media(max-width:500px){header{display:grid;grid-template-columns:1fr 1fr}header button{padding:10px 4px;font-size:14px}.top{margin:18px 0}h1{font-size:28px}#options,#walk{padding:15px}.hero .actions button{min-width:100%}.hero{padding:21px}.bottom button{padding-inline:5px}aside{display:flex}.bottom{margin:0;order:3}nav a,.bottom button{font-size:14px;min-height:40px}nav{margin-top:8px}.top p{font-size:16px}.hero p{font-size:16px}#feedback{overflow-wrap:anywhere}}
+
+.confirm{display:flex;gap:10px;align-items:center}.confirm input[type=checkbox]{width:22px;height:22px;flex:none}#student{margin-top:14px}

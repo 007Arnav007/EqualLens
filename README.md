@@ -4,13 +4,24 @@
 
 A teacher-facing prototype for ForgeHacks • AI for Social Good. A chart says production rose from 40 to 80. The description only says production rose. EqualLens shows that 40 → 60 fits the same words. One gives 100% growth, the other 50%. Then it builds a neutral alternative and rechecks it.
 
+[Download the captioned 32-second demo](https://github.com/007Arnav007/EqualLens/raw/main/demo.webm) | [Run locally](#run-locally) | [Evidence](#evaluation)
+
+<details>
+<summary>Try it here. You hear "Production increased from 2023 to 2024." Can you calculate the percentage increase?</summary>
+
+No unique answer follows. Growth from 40 to 80 is 100%. Growth from 40 to 60 is 50%. Both fit. A neutral repair gives the original observations, "2023, 40 units. 2024, 80 units." The student still does the calculation.
+
+</details>
+
+![EqualLens showing the original and alternative charts with 100% and 50% growth](preview.jpg)
+
 ## Try the listening walkthrough
 
 Choose **Start walkthrough**. Listen to the chart description, move the final value with the arrow keys, then compare with a version containing both values. Open the example to inspect the source. An interactive slider is available for simple supported increases. A passing check lets you save a standalone student HTML file with a semantic table, speech and a tone for each data point. Its script reads only exported question data. No account or installation is needed to open it. If scripting is disabled the table remains visible.
 
 **Language & voice** lets you choose English, Hindi or Marathi for the four-step guide and commands. Press Alt+M or Voice command for one utterance. Try “Start walkthrough”, “Next”, “Back”, “Read question”, “Listen to chart”, “Play chart”, “Read table”, “Run audit” or “Read results”. Type commands in the settings dialog if speech recognition is unavailable. Escape stops speech. Microphone access requires permission and a supported browser on localhost or HTTPS. Browser speech may use external services. Device voices and language availability vary.
 
-**Listen to chart** offers a local translation of the original question and description using Chrome's Translator API where available. Initial language downloads may be required. The production sample has built-in Hindi and Marathi versions. A Google Translate button opens a separate tab only after confirmation. That sends source text to Google and may expose it in history. Use public examples only. Verify translations before use. The chart labels, exported documents, auditing model and teacher interface remain English. No paid credentials required.
+**Listen to chart** offers a local translation of the original question and description using Chrome's Translator API where available. Initial language downloads may be required. The production sample has built-in Hindi and Marathi versions. A Google Translate button opens a separate tab only after confirmation. That sends source text to Google and may expose it in history. Use public examples only. Verify translations before use. The teacher interface and audit engine use English. After a passing check, select English, Hindi or Marathi for a standalone handout. The four examples include suggested translations. Supply any missing question, unit and category translations and confirm the wording before export. Numbers remain locked. No paid credentials required.
 
 ## Workspace
 
@@ -73,9 +84,19 @@ POST /api/batch takes a JSON array of 1–100 audit objects. Use Download templa
 
 Keep the server window open. On Windows, stop an older copy with Ctrl+C before starting the updated code. Visit /api/health and look for ready=true. If 8765 is occupied, run the same uvicorn command with --port 8766 and use that port in your browser. Hard-refresh after updates.
 
-After the UI loads, Browser mode supports limited checks of structured pairs and the sample trend, even if the service disconnects. It cannot read images. Some results differ from server mode. Restore the service and run a fresh audit before sharing student materials. Local saves are unencrypted on this browser profile. Avoid saving private material on shared devices.
+Only the server returns audit verdicts. If the server disconnects, the open form keeps your entries and lets you retry. Downloaded handouts work independently. New saved audits default to this tab. Saved work lets you opt into persistent browser storage or clear both stores. Local saves are unencrypted.
+
+## Protect the intended skill
+
+Choose the skill before running a check. For graph reading, trends or inference, automatic table replacement and export pause for teacher review. Batch review assumes calculations and comparisons. Its school example splits a two-series chart into two questions, one for each school. Cross-series reasoning still needs manual review. See [W3C guidance on tests](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html).
+
+The server runs one OCR subprocess per worker at a time with a 40-second timeout and up to 12 attempts per minute per worker. These limits do not provide public hosting security.
 
 ## Evaluation
+
+Run `python field_check.py` for 40 authored descriptions across four questions. The first run matched 36 expected outcomes. We adjusted direction recognition, superlatives and total wording, then matched 40 on the same development set. Eight cases produced two different answers. All 31 proposed repairs for flagged descriptions passed the structured recheck. Only four distinct source charts were used. No educator or student outcomes were measured.
+
+For new evidence, follow the [pilot protocol](DEMO.md#pilot-protocol).
 
 ~~~sh
 python -m pytest test_app.py -q

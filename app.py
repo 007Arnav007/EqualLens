@@ -1,7 +1,10 @@
 from pathlib import Path
 from io import BytesIO
 import re
+import sys, subprocess, json, time
+from collections import deque
 from threading import Lock
+from fastapi import Body
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -88,6 +91,43 @@ def recognize(data):
     return dict(tokens=tokens, rows=rows[:12])
 
 
+# One isolated CPU task per process. A stalled inference can be killed.
+slot = Lock()
+budget = deque()
+
+
+def isolated(data):
+    if not slot.acquire(blocking=False):
+        raise HTTPException(429, "Image reader busy. Try again shortly.")
+    try:
+        now = time.monotonic()
+        while budget and now - budget[0] >= 60:
+            budget.popleft()
+        if len(budget) >= 12:
+            raise HTTPException(429, "Image limit reached. Wait one minute.")
+        budget.append(now)
+        try:
+            output = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--read"],
+                input=bytes(data),
+                capture_output=True,
+                timeout=40,
+                check=True,
+            )
+            reply = json.loads(output.stdout.splitlines()[-1])
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, "Image processing timed out. Try a smaller crop.")
+        except (subprocess.CalledProcessError, ValueError, IndexError):
+            raise HTTPException(
+                503, "Image reader unavailable. Enter the values manually."
+            )
+        if "error" in reply:
+            raise HTTPException(422, reply["error"])
+        return reply
+    finally:
+        slot.release()
+
+
 @app.post("/api/read")
 async def read(request: Request):
     data = bytearray()
@@ -95,10 +135,7 @@ async def read(request: Request):
         data.extend(chunk)
         if len(data) > 5000000:
             raise HTTPException(413, "5 MB maximum.")
-    return await run_in_threadpool(recognize, data)
-
-
-from fastapi import Body
+    return await run_in_threadpool(isolated, data)
 
 
 @app.post("/api/batch")
@@ -115,3 +152,9 @@ async def fresh(request, call_next):
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True))
+
+if __name__ == "__main__" and sys.argv[1:] == ["--read"]:
+    try:
+        print(json.dumps(recognize(sys.stdin.buffer.read())))
+    except HTTPException as exc:
+        print(json.dumps({"error": exc.detail}))

@@ -16,7 +16,7 @@ function add([name='',value=''] = []){
  $('rows').append(row);
 }
 function data(){
- return {question:$('q').value.trim(),description:$('desc').value,unit:$('unit').value.trim(),operation:$('op').value,
+ return {objective:$('objective').value,question:$('q').value.trim(),description:$('desc').value,unit:$('unit').value.trim(),operation:$('op').value,
  rows:Array.from($('rows').children,r=>({label:r.children[0].value.trim(),value:r.children[1].value===''?null:Number(r.children[1].value)}))};
 }
 function bars(rows,scale){
@@ -31,7 +31,7 @@ function dirty(){
 function load(i){
  $('sample').selectedIndex=i<0?4:i;scanId++;pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
  const [q,u,rows,d]=samples[i]||['','units',[[],[]],''];
- $('q').value=q;$('unit').value=u;$('desc').value=d;$('op').value='auto';
+ $('objective').value='compute';$('q').value=q;$('unit').value=u;$('desc').value=d;$('op').value='auto';
  $('rows').replaceChildren();rows.forEach(add);dirty();$('runTop').hidden=i>=0;if(i>=0)run(false);
 }
 function speak(words){say(words,"en-IN")}
@@ -40,6 +40,7 @@ function download(name,body){
  link.href=URL.createObjectURL(new Blob([body],{type:'text/html;charset=utf-8'}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
 }
 function exportPage(d,r,teacher){
+ if(!teacher)return localizedDownload(d);
  const table='<table><caption>Source values</caption><thead><tr><th scope="col">Category</th><th scope="col">'+esc(d.unit)+'</th></tr></thead><tbody>'+d.rows.map(p=>'<tr><th scope="row">'+esc(p.label)+'</th><td>'+p.value+'</td></tr>').join('')+'</tbody></table>';
  const details=teacher?'<h2>'+esc(r.status)+' · '+esc(r.operation)+'</h2><p>'+esc(d.description)+'</p><p>'+esc(r.message+' '+r.issues.join(' '))+'</p><p>Reference answer '+esc(r.answer??'unavailable')+'</p><pre>'+esc(JSON.stringify(r.examples,null,2))+'</pre><h2>Proposed description</h2><p>'+esc(r.repair)+'</p>':'';
  download(teacher?'teacher-report.html':'student-question.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EqualLens question</title><style>body{font:18px/1.6 system-ui;margin:5% auto;width:90%;max-width:760px;color:#16233b}th,td{padding:10px 20px;border:1px solid}table{border-collapse:collapse}</style><h1>'+esc(d.question)+'</h1>'+table+details+(teacher?'':studentControls())+'</html>');
@@ -47,17 +48,22 @@ function exportPage(d,r,teacher){
 const titles={pass:'Supported checks passed',missing:'Missing information',leak:'Possible answer disclosure',review:'Teacher review needed',conflict:'Source mismatch'};
 async function run(focus=true){
  const d=data(), token=++version, out=$('result');
- $('report').disabled=true;
+ $('report').disabled=true;active=null;out.replaceChildren();
  if(pending){out.textContent='Confirm or correct the image transcription first.';$('scan').scrollIntoView();return}
  if(d.rows.some(p=>p.value===null)){out.textContent='Fill in all values under Edit source data.';$('editor').open=true;out.focus();return}
  out.textContent='Checking the question…';
  try{
  const r=await request('audit',d);if(token!==version)return;
+ if(!r.repair){
+    active=null;
+    out.innerHTML='<div class="notice"><b>Keep the original skill</b><p>'+esc(r.message)+'</p></div><p>Automatic table replacement and student export are paused for this task.</p>';
+    if(focus)out.focus();return;
+ }
  active={d,r};$('runTop').hidden=true;
   const scale=Math.max(1,...r.examples.flatMap(a=>a.values));
  const compare=r.examples.length?'<h3>Same description, different answers</h3><div class="twins">'+r.examples.map((a,i)=>'<div class="chart"><small>'+(i?'Alternative':'Source')+'</small>'+bars(d.rows.map((p,k)=>({...p,value:a.values[k]})),scale)+'<strong>'+esc(a.answer)+'</strong></div>').join('')+'</div>':'';
  const objective=Array.from($('op').options).find(o=>o.value===r.operation)?.textContent||'Unrecognized';
- out.innerHTML=(r.offline?'<p class="warn">Limited browser check · Reconnect for full verification.</p>':'')+'<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' objective · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+(r.examples.length?'<p>Both charts match the words the student heard. Different answers are possible.</p>':'')+compare+
+ out.innerHTML='<small>'+ (d.operation==='auto'?'Suggested':'Selected')+' calculation · '+esc(objective)+'</small><div class="notice '+r.status+'"><b>'+titles[r.status]+'</b><p>'+esc(r.message+' '+r.issues.join(' '))+'</p></div>'+(r.examples.length?'<p>Both charts match the words the student heard. Different answers are possible.</p>':'')+compare+
  '<h3>What the student should hear</h3><div class="repair">'+esc(r.repair)+'</div><div class="actions"><button id="hear">▷ Listen</button><button id="repair">Use this text &amp; check again</button></div>'+
  (r.status==='pass'?'<h3>Student handout</h3><p>Confirm that the table preserves the intended task before sharing.</p><button id="student">↓ Download student audio handout</button>':'');
  out.insertAdjacentHTML('beforeend','<div class="actions"><button id="save">Save audit</button><button id="preview">Student preview →</button></div><details><summary>How this was checked</summary><p>Model suggestion · '+esc(r.model)+' · '+(d.operation==='auto'?'Language checks can override or defer the suggestion.':'Your selected calculation takes priority.')+'</p><p>Teacher answer · '+esc(r.answer??'Needs review')+'</p></details>');
@@ -66,7 +72,7 @@ async function run(focus=true){
  $('save').onclick=()=>saveAudit(d,r);
  $('hear').onclick=()=>speak(r.repair);
  $('repair').onclick=()=>{$('desc').value=r.repair;dirty();run()};
- if($('student'))$('student').onclick=()=>exportPage(d,r,false);
+ if($('student'))setupExport(d,r);
  $('report').disabled=false;$('report').onclick=()=>exportPage(d,r,true);
  if(focus){out.focus({preventScroll:true});if(innerWidth<=900)out.scrollIntoView({block:"start"})}
  }catch(e){if(token===version){out.textContent=e.message;out.focus()}}
@@ -96,7 +102,7 @@ $('upload').onclick=()=>$('file').click();
 $('listen').onclick=()=>speak($('desc').value||'No description');
 $('runTop').onclick=$('run').onclick=()=>run();
 $('add').onclick=()=>{add();dirty()};
-for(const id of ['q','desc','op','unit','rows'])$(id).addEventListener('input',dirty);
+for(const id of ['objective','q','desc','op','unit','rows'])$(id).addEventListener('input',dirty);
 // An original labelled fixture for trying neural OCR without an exam upload.
 $('chartfile').onclick=()=>{
  const c=document.createElement('canvas'); c.width=720;c.height=330;

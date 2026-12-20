@@ -11,12 +11,13 @@ const page=$('page');
 $('nav').innerHTML=Object.keys(pages).map(k=>'<a href="#'+k+'">'+icon(k)+pages[k][0]+'</a>').join('');
 const heading=(title,desc)=>'<div class="top"><div><h1>'+title+'</h1><p>'+desc+'</p></div></div>';
 const item=i=>{const [question,unit,rows,description]=samples[i];return {question,unit,rows:rows.map(([label,value])=>({label,value})),description,operation:'auto'}};
-const saved=()=>{try{return JSON.parse(localStorage.getItem('equal2')||'[]')}catch{return []}};
+function storage(){return sessionStorage.getItem("saveMode")==="persistent"?localStorage:sessionStorage}
+const saved=()=>{try{return JSON.parse(storage().getItem('equal2')||'[]')}catch{return []}};
 function saveAudit(d,r){
  try{
  const entries=saved().filter(x=>JSON.stringify(x.data)!==JSON.stringify(d));
  entries.unshift({data:d,status:r.status,time:Date.now()});
- localStorage.setItem('equal2',JSON.stringify(entries));$('save').textContent='✓ Saved on device';
+ storage().setItem('equal2',JSON.stringify(entries));$('save').textContent='✓ Saved';
  }catch{alert('Storage unavailable. Download your teacher report instead.')}
 }
 function openItem(d){
@@ -25,14 +26,18 @@ function openItem(d){
  dirty();$('editor').open=false;location.hash='audit';run(false);
 }
 function library(){
- page.innerHTML=heading('Saved audits','Saved only in this browser. Reopening an audit runs the current checks.')+'<section id="entries"></section>';
+ page.innerHTML=heading('Saved audits','New saves default to this tab. Choose longer storage only on a trusted device.')+'<section id="entries"></section>';
+ page.insertAdjacentHTML('afterbegin','<div class="actions"><label>Save future audits in<select id="storage"><option value="session">This tab only</option><option value="persistent">This browser across visits</option></select></label><button id="wipe">Clear all saved audits</button></div>');
+ $('storage').value=storage()===localStorage?'persistent':'session';
+ $('storage').onchange=()=>{sessionStorage.setItem('saveMode',$('storage').value);library()};
+ $('wipe').onclick=()=>{if(confirm('Delete all audits saved in this tab and this browser profile?')){sessionStorage.removeItem('equal2');localStorage.removeItem('equal2');library()}};
  const entries=saved();
  $('entries').innerHTML=entries.map((x,i)=>'<div class="entry"><b>'+esc(x.data.question)+'<br><small>'+esc(titles[x.status])+' · '+new Date(x.time).toLocaleDateString()+'</small></b><button data-open="'+i+'">Open</button><button data-remove="'+i+'">Delete</button></div>').join('')||'<h2>No saved questions yet</h2><p>Run a question audit and select Save audit to keep a copy here.</p><a href="#audit">Open question audit →</a>';
  $('entries').onclick=e=>{
  const {open,remove}=e.target.dataset;
  if(open!=null)openItem(entries[open].data);
  if(remove!=null&&confirm('Delete this saved question from this browser?')){
- entries.splice(remove,1);localStorage.setItem('equal2',JSON.stringify(entries));library()
+ entries.splice(remove,1);storage().setItem('equal2',JSON.stringify(entries));library()
  }
  };
 }
@@ -95,11 +100,17 @@ const quote=s=>'"'+String(s).replaceAll('"','""')+'"';
 const asCSV=items=>['question,unit,values,description,operation',...items.map(d=>[d.question,d.unit,d.rows.map(r=>r.label+'='+r.value).join('|'),d.description,d.operation].map(quote).join(','))].join('\n');
 let batchDraft=asCSV(samples.map((_,i)=>item(i)));
 function batch(){
- page.innerHTML=heading('Batch review','Paste CSV or try the included questions. Each row is one assessment item.')+
- '<section><div class="line"><h2>Question set</h2><button id="restore">Use examples</button></div><label>Import CSV (up to 1 MB)<input type="file" id="csv" accept=".csv,text/csv"></label><label>Question, unit, values, description, operation<textarea id="set" rows="6"></textarea></label><p>Separate values with a vertical bar, as in Jan=40|Feb=80. Use auto, mean, sum, min, max, percent or difference.</p><div class="actions"><button class="primary" id="checkset">Review set →</button><button id="template">Download template</button></div></section><div id="checks" role="status"></div>';
+ page.innerHTML=heading('Batch review','For calculation and comparison questions only. Check the learning objective of each item before sharing.')+
+ '<section><div class="line"><h2>Question set</h2><button id="restore">Use examples</button></div><details><summary>Try a chart with two series</summary><table><caption>Books borrowed by school</caption><thead><tr><th scope="col">Month</th><th scope="col">East</th><th scope="col">West</th></tr></thead><tbody><tr><th scope="row">May</th><td>20</td><td>30</td></tr><tr><th scope="row">June</th><td>35</td><td>25</td></tr></tbody></table><p>Check each school separately. Can students calculate the change for both schools from the descriptions?</p><button id="compareSchools">Replace set with school example</button></details><label>Import CSV (up to 1 MB)<input type="file" id="csv" accept=".csv,text/csv"></label><label>Question, unit, values, description, operation<textarea id="set" rows="6"></textarea></label><p>Separate values with a vertical bar, as in Jan=40|Feb=80. Use auto, mean, sum, min, max, percent or difference.</p><div class="actions"><button class="primary" id="checkset">Review set →</button><button id="template">Download template</button></div></section><div id="checks" role="status"></div>';
  const out=$('checks'),input=$('set');input.value=batchDraft;
  input.oninput=()=>{batchDraft=input.value;out.replaceChildren()};
  $('restore').onclick=()=>{input.value=asCSV(samples.map((_,i)=>item(i)));input.oninput()};
+ $('compareSchools').onclick=()=>{
+   input.value=asCSV([['East',20,35,'May: 20 books; June: 35 books.'],['West',30,25,'May: 30 books.']].map(([school,a,b,description])=>({
+    question:'What is the absolute difference in books borrowed by '+school+' School between May and June?',unit:'books',
+    rows:[{label:'May',value:a},{label:'June',value:b}],description,operation:'difference'
+   })));input.oninput();$('checkset').click()
+ };
  $('template').onclick=()=>{const link=document.createElement('a');link.href='data:text/csv;charset=utf-8,'+encodeURIComponent(asCSV(samples.map((_,i)=>item(i))));link.download='questions.csv';link.click()};
  $('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>1e6){out.textContent='Choose a CSV below 1 MB';return}input.value=await f.text();input.oninput()};
  $('checkset').onclick=async()=>{
@@ -115,7 +126,7 @@ function batch(){
  });
  out.textContent='Checking…';const results=await request('batch',items);
  if(source!==input.value)return;
- out.innerHTML='<h2 class="sectionTitle">'+results.filter(x=>x.status!=='pass').length+' of '+results.length+' need review</h2><section>'+(results[0].offline?'<p>Limited browser checks</p>':'')+results.map((r,i)=>'<div class="entry"><b>'+esc(items[i].question)+'</b><small>'+esc(titles[r.status])+'</small><button data-i="'+i+'">Inspect →</button></div>').join('')+'</section>';
+ out.innerHTML='<h2 class="sectionTitle">'+results.filter(x=>x.status!=='pass').length+' of '+results.length+' need review</h2><section>'+results.map((r,i)=>'<div class="entry"><b>'+esc(items[i].question)+'</b><small>'+esc(titles[r.status])+'</small><button data-i="'+i+'">Inspect →</button></div>').join('')+'</section>';
  out.querySelectorAll('button').forEach(b=>b.onclick=()=>openItem(items[b.dataset.i]));
  }catch(e){out.textContent=e.message}
  }

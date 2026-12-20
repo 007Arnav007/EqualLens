@@ -94,3 +94,27 @@ def test_semantic_clue_requires_review():
     assert result['status']=="review" and "wording model" in result["issues"][0]
     item.description="2023: 40 units; 2024: 80 units."
     assert audit(item)['status']=="pass"
+
+
+@pytest.mark.parametrize("objective", ["extract", "trend", "infer"])
+def test_preserve_skill(objective):
+    result = audit(Item(**base, objective=objective))
+    assert result["status"] == "review"
+    assert result["repair"] is None and result["answer"] is None
+
+
+def test_limit_ocr(monkeypatch):
+    import app as server
+    import subprocess
+
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired("ocr", 40)
+
+    monkeypatch.setattr(server.subprocess, "run", timeout)
+    with pytest.raises(server.HTTPException) as error:
+        server.isolated(b"image")
+    assert error.value.status_code == 504
+    monkeypatch.setattr(server, "budget", __import__("collections").deque([server.time.monotonic()] * 12))
+    with pytest.raises(server.HTTPException) as error:
+        server.isolated(b"image")
+    assert error.value.status_code == 429

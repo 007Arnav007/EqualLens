@@ -13,3 +13,15 @@ Pitch: Can two correct answers fit exactly what a student hears? EqualLens helps
 - 2:30–2:45 — Close on the two possible answers and the repaired description.
 
 Record with captions and practice data. Ask an educator and a screen-reader user for feedback before claiming impact. Include a public video under three minutes, repository, track and disclosure of AI coding help in Devpost.
+
+## Pilot protocol
+
+No participants have been tested yet. Work with consenting adults using fabricated practice questions. Ask an educator to judge whether the repair preserves the skill and whether any wording reveals the answer. Invite a screen-reader user to try the handout on their usual device. Let participants skip any task. Avoid recording personal details or exam material.
+
+1. Give only the original description and ask which facts are missing.
+2. Open a different, comparable repaired item. Ask the participant to find both numbers and explain the calculation. Alternate which item receives the repair across sessions.
+3. Try a question about reading the axis itself. Confirm that the teacher understands why a table is withheld.
+4. Check focus order, table headers, arrow keys, speech interruption and translation clarity. Test on a physical phone as well as a desktop.
+5. Log device, browser, assistive technology, task, completion without help, time, wrong values, clues, confusing wording and requested change. Quote feedback only with permission. Retest after changes and report counts with denominators.
+
+The short silent clip in the README shows the teacher comparing charts, applying the repair, reviewing Marathi wording and navigating the exported values. It does not demonstrate speech quality.

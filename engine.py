@@ -14,6 +14,7 @@ class Point(BaseModel):
 
 
 class Item(BaseModel):
+    objective: Literal["compute", "extract", "trend", "infer"] = "compute"
     question: str = Field(min_length=3, max_length=600)
     description: str = Field(max_length=1500)
     unit: str = Field(pattern=r"^[a-zA-Z][a-zA-Z /-]{0,24}$")
@@ -74,6 +75,15 @@ def audit(item):
     def finish(status, msg):
         return dict(result, status=status, message=msg)
 
+    guidance = {
+        "extract": "A table of exact values could supply the answer. Preserve axis labels and scale in a tactile or navigable chart and review with the student.",
+        "trend": "Use an ordered audio or tactile chart. Let the student describe the pattern independently. Check that the description does not state the trend.",
+        "infer": "Provide the original context, units and observations without the conclusion. Have an educator verify that the same inference is required.",
+    }
+    result["objective"] = item.objective
+    if item.objective in guidance:
+        result["repair"] = None
+        return finish("review", guidance[item.objective])
     if op == "review" or (op in ("percent", "difference") and len(v) != 2):
         return finish(
             "review",
@@ -91,8 +101,27 @@ def audit(item):
         )
 
     result["answer"] = display(answer)
+    if op == "percent" and (
+        (re.search(r"\bincrease\b", item.question.lower()) and answer < 0)
+        or (re.search(r"\bdecrease\b", item.question.lower()) and answer > 0)
+    ):
+        return finish(
+            "review",
+            "The requested direction disagrees with the source. Check the question and row order.",
+        )
     # Extract explicit label/value pairs, keeping unmatched language for review.
     rest = d
+    # Allow simple prose only when every token is accounted for.
+    for n in names:
+        key = re.escape(n.lower())
+        rest = re.sub(
+            rf"\bin\s+{key},?\s+(?:the )?(?:production|output|value|sales|rainfall)\s+(?:was|were|reached)\s+",
+            lambda m: f"{n.lower()}: ",
+            rest,
+        )
+    rest = re.sub(
+        r"^(?:production|sales|output|rainfall|the value) (?:was|were) (?=\d)", "", rest
+    )
     for n in names:
         key = re.escape(n.lower())
         rest = re.sub(
@@ -125,9 +154,9 @@ def audit(item):
         )
     leaks = {
         "percent": r"\d\s*%|\b(?:double[ds]?|tripled|halved|percent)\b",
-        "max": r"\b(highest|largest|most|maximum|greatest|peak)\b",
+        "max": r"\b(highest|largest|most(?!\s+of\b)|wettest|maximum|greatest|peak)\b",
         "min": r"\b(lowest|smallest|least|minimum|fewest)\b",
-        "sum": r"\b(sum|total|altogether)\b",
+        "sum": r"\b(sum|total|altogether|together(?=.{0,28}\d))\b",
         "mean": r"\b(mean|average)\b",
         "difference": r"\b(difference|gap|more than|less than)\b",
     }
@@ -161,7 +190,7 @@ def audit(item):
     direction = 0
     if (
         re.fullmatch(
-            r"(?:production |sales |values? )?(increased|rose|decreased|fell)(?: from "
+            r"(?:production |output |sales |values? )?(increased|rose|decreased|fell)(?: from "
             + re.escape(names[0].lower())
             + " to "
             + re.escape(names[1].lower())

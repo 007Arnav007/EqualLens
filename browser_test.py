@@ -120,6 +120,24 @@ with sync_playwright() as p:
         handout.locator("#endAudio").click()
         assert "Reference answer" not in student
         handout.close()
+        for code in ("mr", "hi"):
+            page.locator("#exportLang").select_option(code)
+            expect(page.locator("#student")).to_be_disabled()
+            page.locator("#confirmTranslation").check()
+            with page.expect_download() as translated:
+                page.locator("#student").click()
+            doc=translated.value.path().read_text(encoding="utf8")
+            assert "100%" not in doc and "Reference answer" not in doc
+            view=browser.new_page()
+            view.set_content(doc)
+            expect(view.locator("html")).to_have_attribute("lang",code+"-IN")
+            view.locator("#slider").press("ArrowRight")
+            expect(view.locator("#current")).to_contain_text("80")
+            view.close()
+        page.locator("#objective").select_option("trend")
+        page.locator("#run").click()
+        expect(result).to_contain_text("Keep the original skill")
+        expect(page.locator("#student")).to_have_count(0)
         for i, title in [
             (1, "Possible answer disclosure"),
             (2, "Source mismatch"),
@@ -131,6 +149,9 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.locator("#checkset").click()
         expect(page.locator("#checks")).to_contain_text("3 of 4")
+        page.locator("#compareSchools").locator("..").locator("summary").click()
+        page.locator("#compareSchools").click()
+        expect(page.locator("#checks")).to_contain_text("1 of 2")
         page.locator('nav a[href="#model"]').click()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         expect(page.locator("#prediction")).to_contain_text("max")
@@ -139,10 +160,12 @@ with sync_playwright() as p:
         expect(result).to_contain_text("Fill in all values")
         page.route("**/api/audit", lambda route: route.abort())
         page.locator("#sample").select_option(index=0)
-        expect(result).to_contain_text("Limited browser")
-        expect(result).to_contain_text("50%")
-        page.locator("#repair").click()
-        expect(result).to_contain_text("Supported checks passed")
+        expect(result).to_contain_text("No verdict available")
+        expect(page.locator("#student")).to_have_count(0)
+        page.locator('nav a[href="#library"]').click()
+        page.once("dialog",lambda dialog:dialog.accept())
+        page.locator("#wipe").click()
+        expect(page.locator("[data-open]")).to_have_count(0)
         assert not errors, errors
         print("Browser OK", width)
     browser.close()

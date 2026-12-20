@@ -6,7 +6,7 @@ The model predicts a calculation from an English question. It never infers a dis
 
 - 105,000 generated prompts, 15,000 per class, from train.py with seed 8. These are combinations of templates, nouns, years and prefixes. Many combinations collapse to identical features. They are not independent examples of real student language.
 - 2,984 external question records extracted from the first 100,000 lines of [TabMWP training JSON](https://github.com/lupantech/PromptPG/blob/main/data/tabmwp/problems_train.json). Weak supervision maps keyword cues to a calculation or the review class. No instructor labels were available for these operations. Weight 3 for each external record, 1 for generated prompts.
-- Binary vocabulary features, linear one-vs-rest SGD logistic classifier, scikit-learn 1.5.2. Plain JSON coefficients are embedded in web/model.js. Both the Python service and local fallback can run the weights. Explicit cues and ambiguity rules guard the suggestion on the server. Margins are score differences, not calibrated confidence.
+- Binary vocabulary features, linear one-vs-rest SGD logistic classifier, scikit-learn 1.5.2. Plain JSON coefficients are embedded in web/model.js. The Python service uses the weights for audits. The browser exposes the raw classifier in the model report. Explicit cues and ambiguity rules guard the suggestion on the server. Margins are score differences, not calibrated confidence.
 - Classes: maximum category, minimum category, signed percent change, absolute difference, mean, sum, review. Unknown operations, unsupported phrasing and multiple objectives should be checked manually.
 - RapidOCR is a separate pretrained model. No OCR fine-tuning took place. The description checks combine rules with a separate wording model. The alternative dataset search is algorithmic. The data do not train answerability or accessibility judgements.
 
@@ -40,4 +40,4 @@ Run python disclosure.py to reproduce the development evaluation. This second mo
 
 Four-fold grouped cross-validation keeps the two close variants together. Initial macro F1 was 0.510. After adding cue features, the same development split reached 0.905. Of 137 non-neutral predictions above a 0.35 decision score, 132 matched the authored class. This threshold is not a probability. Vocabulary and features were designed using these examples. No external evaluation of this model has been done. These results do not measure end-to-end leakage detection.
 
-After source mismatch and explicit rule checks, a matching predicted conclusion can route a description to teacher review. It cannot issue a pass. The original question classifier is separate. Offline browser checks do not use the description SVM.
+After source mismatch and explicit rule checks, a matching predicted conclusion can route a description to teacher review. It cannot issue a pass. The original question classifier is separate. The service must be available for a verdict.
