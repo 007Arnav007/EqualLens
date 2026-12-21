@@ -1,5 +1,5 @@
 name: EqualLens checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -32,3 +32,17 @@ jobs:
         run: |
           docker logs demo
           docker exec demo cat /sys/fs/cgroup/memory.peak
+
+  public-preview:
+    if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[verify-live]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Check public HTTPS and wait for the free service to wake
+        run: |
+          curl -fsS --max-time 90 --retry 5 --retry-delay 5 --retry-all-errors https://equallens.onrender.com/api/health | python -c "import sys,json; assert json.load(sys.stdin)['ready']"
+      - name: Exercise public UI, audits, model, OCR and handouts with practice data
+        run: TEST_URL=https://equallens.onrender.com python browser_test.py

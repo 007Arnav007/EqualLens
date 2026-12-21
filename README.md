@@ -1,5 +1,9 @@
 # EqualLens
 
+[Open EqualLens](https://equallens.onrender.com) · [Service health](https://equallens.onrender.com/api/health)
+
+The free demo may take around a minute to wake up. Use practice data only. Voice commands need browser support and microphone permission.
+
 **Can a student solve the question using only the screen-reader description?**
 
 A teacher-facing prototype for ForgeHacks • AI for Social Good. A chart says production rose from 40 to 80. The description only says production rose. EqualLens shows that 40 → 60 fits the same words. One gives 100% growth, the other 50%. Then it builds a neutral alternative and rechecks it.
