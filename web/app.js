@@ -29,7 +29,7 @@ function dirty(){
  $('result').textContent='Enter the chart values, then choose Run audit. You’ll see any missing facts and a suggested correction here.';
 }
 function load(i){
- $('sample').selectedIndex=i<0?4:i;scanId++;pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
+ $('sample').selectedIndex=i<0?4:i;scanId++;$('scan').removeAttribute('aria-busy');pending=false;$('scan').replaceChildren();$('file').value='';$('editor').open=i<0;
  const [q,u,rows,d]=samples[i]||['','units',[[],[]],''];
  $('objective').value='compute';$('q').value=q;$('unit').value=u;$('desc').value=d;$('op').value='auto';
  $('rows').replaceChildren();rows.forEach(add);dirty();$('runTop').hidden=i>=0;if(i>=0)run(false);
@@ -79,12 +79,12 @@ async function run(focus=true){
 }
 $('file').onchange=async()=>{
  const f=$('file').files[0];if(!f)return;$('file').value='';
- const id=++scanId;pending=true;dirty();$('scan').textContent='Reading image on the server…';
+ const id=++scanId;pending=true;$('scan').setAttribute('aria-busy','true');dirty();$('scan').textContent='Reading image on the server…';
  $('editor').open=true;
  try{
  if(f.size>5000000)throw Error('Choose an image below 5 MB.');
  const r=await request('read',f,60000);
- if(id!==scanId)return;
+ if(id!==scanId)return;$('scan').removeAttribute('aria-busy');
 
  const img=document.createElement('img');img.alt='Uploaded source for visual review';img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);
  $('scan').textContent='Check the question, units and rows below. OCR text — '+r.tokens.map(t=>t.text).join(' · ');
@@ -92,7 +92,7 @@ $('file').onchange=async()=>{
  $('scan').prepend(img);
  const confirm=document.createElement('button');confirm.textContent='I verified the source rows';
  confirm.onclick=()=>{pending=false;confirm.remove();dirty()};$('scan').append(confirm);dirty();
- }catch(e){if(id===scanId){pending=false;$('scan').textContent=e.message+' Check or replace the previous rows before running.';dirty()}}
+ }catch(e){if(id===scanId){$('scan').removeAttribute('aria-busy');pending=false;$('scan').textContent=e.message+' Check or replace the previous rows before running.';dirty()}}
 };
 $('sample').onchange=e=>load(e.target.selectedIndex===4?-1:e.target.selectedIndex);
 $('reset').onclick=()=>{location.hash='audit';load(-1);$('q').focus()};

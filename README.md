@@ -13,11 +13,11 @@ No unique answer follows. Growth from 40 to 80 is 100%. Growth from 40 to 60 is 
 
 </details>
 
-![EqualLens showing the original and alternative charts with 100% and 50% growth](preview.jpg)
+![EqualLens interactive production example with adjustable growth and teacher and student actions](preview.jpg)
 
 ## Try the listening walkthrough
 
-Choose **Start walkthrough**. Listen to the chart description, move the final value with the arrow keys, then compare with a version containing both values. Open the example to inspect the source. An interactive slider is available for simple supported increases. A passing check lets you save a standalone student HTML file with a semantic table, speech and a tone for each data point. Its script reads only exported question data. No account or installation is needed to open it. If scripting is disabled the table remains visible.
+Try moving the 2024 slider from 60 to 80. The same description fits both answers. Select **See why** to compare the two charts. Choose **Start walkthrough** for the guided version. Listen to the chart description, move the final value with the arrow keys, then compare with a version containing both values. Open the example to inspect the source. An interactive slider is available for simple supported increases. A passing check lets you save a standalone student HTML file with a semantic table, speech and a tone for each data point. Its script reads only exported question data. No account or installation is needed to open it. If scripting is disabled the table remains visible.
 
 **Language & voice** lets you choose English, Hindi or Marathi for the four-step guide and commands. Press Alt+M or Voice command for one utterance. Try “Start walkthrough”, “Next”, “Back”, “Read question”, “Listen to chart”, “Play chart”, “Read table”, “Run audit” or “Read results”. Type commands in the settings dialog if speech recognition is unavailable. Escape stops speech. Microphone access requires permission and a supported browser on localhost or HTTPS. Browser speech may use external services. Device voices and language availability vary.
 

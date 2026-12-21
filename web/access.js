@@ -43,7 +43,9 @@ function say(words,locale=lang()){
  const voice=available.find(v=>v.voiceURI===$('voice').value)||available.find(v=>v.lang===locale)||available[0];
  if(voice)msg.voice=voice;
  else if(voices().length&&locale.slice(0,2)!=='en'){tell('Install a matching device voice for this language.');return}
- msg.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))tell('Unable to read aloud. Try a different voice.')};
+ msg.onstart=()=>document.body.classList.add('sounding');
+ msg.onend=()=>document.body.classList.remove('sounding');
+ msg.onerror=e=>{document.body.classList.remove('sounding');if(!['interrupted','canceled'].includes(e.error))tell('Unable to read aloud. Try a different voice.')};
  speechSynthesis.speak(msg)
 }
 function tour(i){
@@ -99,14 +101,14 @@ function command(text){
  tell('Open the walkthrough or student preview for this command.')
 }
 function startMic(){
- if(recognition){recognition.abort();recognition=null;return}
+ if(recognition){$('mic').removeAttribute('aria-pressed');recognition.abort();recognition=null;return}
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){tell('Voice recognition unavailable. Open Language & voice and type a command.');return}
  stopAudio();const mic=new Speech();recognition=mic;mic.lang=lang();mic.continuous=false;mic.interimResults=false;
  let done=false;
  mic.onresult=e=>{done=true;tell('');command(e.results[0][0].transcript)};
  mic.onerror=()=>{done=true;tell('Could not hear a command. Check microphone permission or type a command in Language & voice.')};
- mic.onend=()=>{if(recognition===mic)recognition=null;if(!done)tell('Listening stopped.')};
+ mic.onend=()=>{if(recognition===mic){recognition=null;$('mic').removeAttribute('aria-pressed')}if(!done)tell('Listening stopped.')};
  try{mic.start();tell('Listening for one command…')}catch{recognition=null;tell('Microphone unavailable. Use the command box.')}
 }
 function setupAccess(){

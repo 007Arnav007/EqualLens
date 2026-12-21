@@ -8,7 +8,7 @@ const pages={
 };
 const icon=k=>'<svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+pages[k][1]+'"/></svg>';
 const page=$('page');
-$('nav').innerHTML=Object.keys(pages).map(k=>'<a href="#'+k+'">'+icon(k)+pages[k][0]+'</a>').join('');
+$('nav').innerHTML=Object.keys(pages).map(k=>'<a href="#'+k+'" aria-label="'+pages[k][0]+'" title="'+pages[k][0]+'">'+icon(k)+'<span>'+pages[k][0]+'</span></a>').join('');
 const heading=(title,desc)=>'<div class="top"><div><h1>'+title+'</h1><p>'+desc+'</p></div></div>';
 const item=i=>{const [question,unit,rows,description]=samples[i];return {question,unit,rows:rows.map(([label,value])=>({label,value})),description,operation:'auto'}};
 function storage(){return sessionStorage.getItem("saveMode")==="persistent"?localStorage:sessionStorage}
@@ -41,32 +41,21 @@ function library(){
  }
  };
 }
-function home(){
- page.innerHTML=heading("Can every student solve the question?","Check a chart description for missing numbers or clues that reveal the answer.")+
- '<div class="hero"><div><h2>Try it by ear</h2><p id="prompt"></p><div class="actions"><button id="tryAudio">Listen to the question</button><button id="tour">Start walkthrough</button></div></div><div class="sound" aria-hidden="true"></div></div>'+
- '<h2 class="sectionTitle">What would you like to do?</h2><div class="cards">'+
- [['audit','Check my question','Upload a chart or enter its values.'],['reader','Explore by sound','Read a table or play values as notes.'],['batch','Check a whole set','Import questions from a CSV file.']].map(([k,title,desc])=>'<button class="tile" data-task="'+k+'"><div class="icon">'+icon(k)+'</div>'+title+'<span>'+desc+'</span></button>').join('')+
- '</div><h2 class="sectionTitle">See an example</h2><section>'+['Missing numbers','Answer revealed','Wrong value','Complete information'].map((type,i)=>'<div class="entry"><b>'+type+'</b><span>'+esc(samples[i][0])+'</span><button '+(!i?'id="demo" ':'')+'data-sample="'+i+'" aria-label="Try example '+(i+1)+'">Try example</button></div>').join('')+'</section>';
- page.querySelector('.sound').innerHTML=Array.from({length:47},(_,i)=>'<i style="height:'+Math.round(12+Math.sin(i/46*Math.PI)*(30+105*Math.cos(i*.31)**2+33*Math.sin(i*1.83)))+'px"></i>').join('');
- homePrompt();
- $('tryAudio').onclick=()=>say(copy().story);
- $('tour').onclick=()=>tour(0);
- page.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{load(+b.dataset.sample);location.hash='audit'});
- page.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{if(b.dataset.task==='audit')load(-1);location.hash=b.dataset.task});
-}
+function home(){overview()}
 let audio,playing;
 function stopAudio(){
- clearTimeout(playing);window.speechSynthesis?.cancel();if(audio){audio.close();audio=null}
+ document.body.classList.remove('sounding');clearTimeout(playing);window.speechSynthesis?.cancel();if(audio){audio.close();audio=null}
 }
 function reader(){
  const d=active?.d||item(0);
- page.innerHTML=heading('Student preview',active?'Preview the last checked question. The source table below shows the proposed accessible version.':'Showing the production example. Run an audit to preview your own data.')+
+ page.innerHTML=heading('Listen to a chart',active?'Explore the numbers from your last check. Use the arrow keys to move between values.':'Practice with production data. Use the arrow keys to move between years.')+
  '<div class="grid"><section><h2>'+esc(d.question)+'</h2><h3>Original description</h3><p>'+esc(d.description||'No description provided.')+'</p><div class="actions"><button id="original">▷ Read original</button><button id="readAll">▷ Read table</button></div><table><caption>Source data</caption><thead><tr><th scope="col">Category</th><th scope="col">'+esc(d.unit)+'</th></tr></thead><tbody>'+d.rows.map(p=>'<tr><th scope="row">'+esc(p.label)+'</th><td>'+p.value+'</td></tr>').join('')+
- '</tbody></table></section><section><h2>Audio chart</h2><p>Higher pitches mean larger values. Move the slider with the arrow keys to explore each point.</p><div class="chart">'+bars(d.rows)+'</div><label>Explore values<input type="range" id="seek" min="0" max="'+(d.rows.length-1)+'" value="0"></label><output id="point" aria-live="polite"></output><div class="actions"><button class="primary" id="play">▷ Play chart</button><button id="stop">Stop</button><a href="#audit">Return to audit</a></div></section></div>';
+ '</tbody></table></section><section class="player"><h2>Audio chart</h2><p>Higher notes mean larger values.</p><div class="notes" aria-hidden="true">'+d.rows.map(row=>'<i style="height:'+Math.max(4,row.value/Math.max(1,...d.rows.map(x=>x.value))*100)+'%"></i>').join('')+'</div><label>Explore values<input type="range" id="seek" min="0" max="'+(d.rows.length-1)+'" value="0"></label><output id="point" aria-live="polite"></output><div class="actions"><button class="primary" id="play">▷ Play chart</button><button id="stop">Stop</button><a href="#audit">Return to audit</a></div></section></div>';
  const phrase=p=>p.label+', '+p.value+' '+d.unit;
  const focusPoint=(i,sound)=>{
  $('seek').value=i;$('point').textContent=phrase(d.rows[i]);$('seek').setAttribute('aria-valuetext',phrase(d.rows[i]));
- page.querySelectorAll('tbody tr').forEach((row,j)=>row.classList.toggle('active',i===j));
+ page.querySelectorAll('.grid tbody tr').forEach((row,j)=>row.classList.toggle('active',i===j));
+ page.querySelectorAll('.notes i').forEach((bar,j)=>bar.classList.toggle('hit',i===j));
  if(!sound)return;
  if(!window.AudioContext){$('point').textContent+=' · Audio unavailable';return}
  audio??=new AudioContext();audio.resume();
@@ -75,6 +64,10 @@ function reader(){
  gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.11,now+.025);gain.gain.linearRampToValueAtTime(0,now+.45);
  osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(now+.47)
  };
+ $('original').insertAdjacentHTML('beforebegin','<button id="speakQuestion">Read question</button>');
+ $('speakQuestion').onclick=()=>speak(d.question);
+ $('point').insertAdjacentHTML('afterend','<button id="speakValue">Read this value</button>');
+ $('speakValue').onclick=()=>speak(phrase(d.rows[+$('seek').value]));
  $('original').onclick=()=>{stopAudio();speak(d.description||'No description provided')};
  $('readAll').onclick=()=>{stopAudio();speak(d.rows.map(phrase).join('. '))};
  $('seek').oninput=()=>{clearTimeout(playing);focusPoint(+$('seek').value,true)};
@@ -145,7 +138,7 @@ function modelPage(){
 function route(){
  if($("walk").open)$("walk").close();
  stopAudio();const k=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'home';
- document.title=pages[k][0]+' · EqualLens';$('location').textContent=pages[k][0];
+ document.body.dataset.view=k;document.title=pages[k][0]+' · EqualLens';$('location').textContent=pages[k][0];
  for(const a of $('nav').children){const here=a.hash==='#'+k;a.classList.toggle('selected',here);if(here)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  page.hidden=k==='audit';$('audit').hidden=k!=='audit';page.replaceChildren();
  if(k!=='audit')({home,reader,library,batch,model:modelPage})[k]();
@@ -153,4 +146,4 @@ function route(){
 }
 $('contrast').onclick=()=>{$('contrast').setAttribute('aria-pressed',document.body.classList.toggle('hc'))};
 document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus()};window.addEventListener('hashchange',route);
-setupAccess();request('health');load(0);route();
+setupShell();setupAccess();request('health');load(0);route();

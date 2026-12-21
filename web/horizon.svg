@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 400" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="sky" x2=".18" y2="1"><stop stop-color="#bbaeff"/><stop offset=".45" stop-color="#e6ccff"/><stop offset=".7" stop-color="#ffded0"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fffbcb"/><stop offset="1" stop-color="#ffbd9b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="mist"><stop stop-color="#f3f1ff"/><stop offset=".32" stop-color="#f3f1ff" stop-opacity=".98"/><stop offset=".72" stop-color="#f3f1ff" stop-opacity="0"/></linearGradient>
+ <path id="fir" d="M0 0l-4 13h2l-5 11h3l-5 11h7v5h4v-5h7L4 24h3L2 13h2Z"/>
+ <g id="forest"><use href="#fir" x="0"/><use href="#fir" transform="translate(9 6) scale(.8)"/><use href="#fir" transform="translate(18 -12) scale(1.3)"/><use href="#fir" x="31"/><use href="#fir" x="41" y="-5"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1100v400H0z"/>
+<circle fill="url(#glow)" cx="605" cy="197" r="163"/><circle fill="#fff6dd" cx="605" cy="197" r="53"/>
+<g fill="#fff" opacity=".45"><path d="M420 164q49-5 82-3 22-21 53-1l64 4zM817 95l132-9q26-31 64-9 39-6 54 11l33 7Z"/><path d="M443 117l85-6 21 4 50 2Z"/></g>
+<path fill="#ba98db" d="M200 320L478 197l47 22 26-4 72 28 117-66 83 27 107-43 42 8 82-41 46 17v255H200Z"/>
+<path fill="#977acc" d="M200 350l201-135 130 48 71 9 94-43 171 10 56-32 84-19 93-47v259H200Z"/>
+<path fill="#7760bc" d="M180 340q133-97 251-81t238 58q91-90 210-66t221-62v211H180Z"/>
+<path fill="#5546a0" d="M200 400Q420 245 620 348q55 29 213-47t267-60v159Z"/>
+<g fill="#392e79"><path d="M460 400q94-72 223-28t254-24l163-66v118Z"/>
+<use href="#forest" transform="translate(1039 278) rotate(-12) scale(1.65)"/><use href="#forest" transform="translate(974 310) rotate(-7) scale(1.2)"/>
+<use href="#forest" transform="translate(939 327) scale(.74)"/><use href="#forest" transform="translate(555 321) scale(.8)"/><use href="#forest" transform="translate(596 319) scale(1.13)"/></g>
+<path fill="url(#mist)" d="M0 0h1100v400H0z"/>
+<g stroke="#52477f" fill="none" stroke-width="2" stroke-linecap="round"><path d="M568 92q8 0 11 6 2-7 10-10M600 108q5-1 8 4 3-5 8-6M613 72q6 1 8 5 3-6 10-7"/></g></svg>
