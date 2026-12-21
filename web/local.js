@@ -3,7 +3,7 @@ function network(ok){
  node.textContent=ok?'Server connected':'Server offline';
  node.classList.toggle('off',!ok);
 }
-async function request(path,body,timeout=9000){
+async function request(path,body,timeout=90000){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
  try{
    const res=await fetch('/api/'+path,{method:body?'POST':'GET',body:body instanceof File?body:JSON.stringify(body),
@@ -18,9 +18,9 @@ async function request(path,body,timeout=9000){
  }catch(err){
    if(err.validation)throw err;
    network(false);
-   if(path==='audit'||path==='batch')throw Error('No verdict available. Restart the server and run the check again. Your entries are still here.');
+   if(path==='audit'||path==='batch')throw Error('No verdict available. The server may be waking up. Wait a minute and retry. Your entries are still here.');
 
-   if(path==='read')throw Error('Image recognition requires the Python server. Restart it and retry, or enter the values manually.');
+   if(path==='read')throw Error('Image recognition requires the Python server. Wait a minute and retry, or enter the values manually.');
    return null;
  }finally{clearTimeout(timer)}
 }

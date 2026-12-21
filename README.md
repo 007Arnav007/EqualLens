@@ -29,6 +29,14 @@ Overview opens the two-answer example. Use Question audit to upload and check on
 
 The [model card](MODEL.md) covers the 107,984 training prompts, TabMWP attribution, noncommercial model terms and evaluation limits. [Recording plan](DEMO.md).
 
+## Deploy on Render
+
+[Deploy EqualLens on Render](https://render.com/deploy?repo=https://github.com/007Arnav007/EqualLens)
+
+Use the single Free Docker service in render.yaml. The same HTTPS origin serves the frontend, model weights, audit API and OCR worker. No database, secrets or paid add-ons are required. Check /api/health after deployment. Manual redeploys are required for later commits. The free service can sleep after 15 minutes without traffic. Open it before a demo and allow time for startup.
+
+Use practice material only on a public instance. The API has no authentication. Files sent to the server are processed in memory. The device controls microphone permissions, voices and speech recognition support.
+
 ## Run locally
 
 Python 3.11 recommended. From the repository directory on Windows, run **start.cmd** or use the following commands.

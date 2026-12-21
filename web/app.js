@@ -83,7 +83,7 @@ $('file').onchange=async()=>{
  $('editor').open=true;
  try{
  if(f.size>5000000)throw Error('Choose an image below 5 MB.');
- const r=await request('read',f,60000);
+ const r=await request('read',f,120000);
  if(id!==scanId)return;$('scan').removeAttribute('aria-busy');
 
  const img=document.createElement('img');img.alt='Uploaded source for visual review';img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);

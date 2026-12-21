@@ -1,10 +1,12 @@
 """Exercise the real ASGI app in-process, or set TEST_URL for a live server."""
 
-from fastapi.testclient import TestClient
-from app import app
+import os
 from urllib.parse import urlsplit
 
-client = TestClient(app)
+if not os.getenv("TEST_URL"):
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
 
 
 def serve(route):
@@ -24,7 +26,6 @@ def serve(route):
 
 from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
-import os
 
 with sync_playwright() as p:
     browser = p.chromium.launch(

@@ -16,3 +16,19 @@ jobs:
       - run: python -m pytest -q
       - run: python field_check.py
       - run: python browser_test.py
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t equallens .
+      - run: docker run -d --name demo --memory=512m --memory-swap=512m --cpus=0.1 -e PORT=10000 -p 127.0.0.1:10000:10000 equallens
+      - run: curl -fsS --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:10000/api/health
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: TEST_URL=http://127.0.0.1:10000 python browser_test.py
+      - if: always()
+        run: |
+          docker logs demo
+          docker exec demo cat /sys/fs/cgroup/memory.peak
